@@ -34,7 +34,7 @@ PI_EXT = REPO / "integrations" / "pi" / "mcp-siesta.ts"
 PY = "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else sys.executable
 sys.path.insert(0, str(REPO / "tests"))
 sys.path.insert(0, str(REPO / "src"))
-from conftest import MCP, INIT  # noqa: E402
+from mcpclient import MCP, INIT  # noqa: E402
 
 
 def run(cmd, env, cwd, timeout=90):

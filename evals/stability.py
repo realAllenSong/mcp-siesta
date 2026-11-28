@@ -1,5 +1,5 @@
-"""Is mcp-lazy stable under the things that happen in a day of agent sessions? Stand-in servers (fake_server.py), an
-isolated gateway (its own MCP_LAZY_HOME), no model called. Each check prints PASS/FAIL with its numbers:
+"""Is mcp-siesta stable under the things that happen in a day of agent sessions? Stand-in servers (fake_server.py), an
+isolated gateway (its own MCP_SIESTA_HOME), no model called. Each check prints PASS/FAIL with its numbers:
 
   concurrent     K sessions x S servers, every session calling every server at once, N calls each: every answer
                  arrives, belongs to its own request (unique echo text), and the latency spread
@@ -28,10 +28,50 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-from headtohead import LAZY_PY, Arm, text  # noqa: E402
+REPO = HERE.parent
+sys.path.insert(0, str(REPO / "tests"))
+from mcpclient import INIT, MCP  # noqa: E402
 
+PY = "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else sys.executable
 RESULTS: list[dict] = []
+
+
+def text(r: dict) -> str:
+    try:
+        return r["result"]["content"][0]["text"]
+    except (KeyError, IndexError, TypeError):
+        return f"ERR {r.get('error')}"
+
+
+class Arm:
+    """An isolated mcp-siesta (its own home) with S stand-in servers."""
+
+    def __init__(self, work: Path, n_servers: int, mb: int, start_s: float, idle: int, per_session: bool):
+        self.home = work / "home"
+        self.home.mkdir(parents=True, exist_ok=True)
+        self.env = {"MCP_SIESTA_HOME": str(self.home), "PYTHONPATH": str(REPO / "src")}
+        self.cli("install")
+        self.servers = {f"fake{i}": {"command": PY, "args": [str(HERE / "fake_server.py"), f"fake{i}", str(mb), str(start_s)],
+                                     "idle": idle, **({"perSession": True} if per_session else {})} for i in range(n_servers)}
+        (self.home / "servers.json").write_text(json.dumps(self.servers))
+
+    def cli(self, *args):
+        return subprocess.run([PY, "-m", "mcp_siesta", *args], env={**os.environ, **self.env}, capture_output=True,
+                              text=True, timeout=60)
+
+    def open(self, server: str) -> MCP:
+        c = MCP([str(self.home / "bin/mcp-siesta-shim"), server], env={**os.environ, **self.env})
+        c.call("initialize", INIT)
+        c.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        c.call("tools/list", {})
+        return c
+
+    def daemon_pid(self):
+        return status(self).get("daemon_pid")
+
+    def stop_daemon(self):
+        self.cli("stop")
+        time.sleep(1.0)
 
 
 def check(name: str, ok: bool, **numbers) -> None:
@@ -40,13 +80,9 @@ def check(name: str, ok: bool, **numbers) -> None:
 
 
 def status(arm: Arm) -> dict:
-    code = (f"import sys, json; sys.argv=['x']; exec(open({str(LAZY_PY)!r}).read().split('def main()')[0]); "
-            "print(json.dumps(control('status')))")
-    r = subprocess.run(["/usr/bin/python3", "-c", code], env={**os.environ, **arm.env}, capture_output=True,
-                       text=True, timeout=30)
     try:
-        return json.loads(r.stdout.strip().splitlines()[-1]) or {}
-    except (ValueError, IndexError):
+        return json.loads(arm.cli("status", "--json").stdout) or {}
+    except ValueError:
         return {}
 
 
@@ -68,12 +104,7 @@ def echo(c, s: str):
 
 
 def make_arm(work: Path, servers: int, idle: int, per_session: bool = False) -> Arm:
-    arm = Arm("mcp-lazy/ps" if per_session else "mcp-lazy", work / ("ps" if per_session else "shared"), servers, 30, 0.3)
-    spec = json.loads((arm.home / "servers.json").read_text())
-    for v in spec.values():
-        v["idle"] = idle
-    (arm.home / "servers.json").write_text(json.dumps(spec))
-    return arm
+    return Arm(work / ("ps" if per_session else "shared"), servers, 30, 0.3, idle, per_session)
 
 
 def concurrent(work: Path, k: int, s: int, n: int) -> None:
@@ -209,7 +240,7 @@ def main() -> None:
     ap.add_argument("--calls", type=int, default=25)
     ap.add_argument("--json")
     a = ap.parse_args()
-    work = Path(tempfile.mkdtemp(prefix="mcplz-stab-"))
+    work = Path(tempfile.mkdtemp(prefix="msstab", dir="/tmp"))
     try:
         concurrent(work, a.sessions, a.servers, a.calls)
         idle_stop(work)
@@ -217,12 +248,16 @@ def main() -> None:
         daemon_crash(work, a.sessions)
         session_close(work)
     finally:
-        subprocess.run(["pkill", "-f", str(work)], capture_output=True)
+        try:
+            subprocess.run(["pkill", "-f", str(work)], capture_output=True)
+        except FileNotFoundError:
+            pass
         import shutil
         shutil.rmtree(work, ignore_errors=True)
     print(f"{sum(r['pass'] for r in RESULTS)}/{len(RESULTS)} checks passed")
     if a.json:
-        Path(a.json).write_text(json.dumps({"params": vars(a), "results": RESULTS}, indent=1))
+        Path(a.json).write_text(json.dumps({"params": vars(a), "platform": f"{sys.platform} {os.uname().machine}",
+                                            "date": time.strftime("%Y-%m-%d"), "results": RESULTS}, indent=1))
     sys.exit(0 if all(r["pass"] for r in RESULTS) else 1)
 
 

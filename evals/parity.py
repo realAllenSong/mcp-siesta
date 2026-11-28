@@ -1,4 +1,4 @@
-"""Is an MCP server behind mcp-lazy the same as the server itself? For each server in ~/.mcp-lazy/servers.json:
+"""Is an MCP server behind mcp-siesta the same as the server itself? For each server in ~/.mcp-siesta/servers.json:
 start it directly (its original command) and through the gateway (the shim the session config now runs), and compare
   1. initialize: server name/version and capabilities
   2. tools/list, prompts/list, resources/list: names, descriptions and input schemas, exactly
@@ -15,13 +15,16 @@ import sys
 import time
 
 HOME = os.path.expanduser("~")
-SERVERS = json.load(open(f"{HOME}/.mcp-lazy/servers.json"))
-SERVERS = SERVERS.get("servers", SERVERS)
-SHIM = f"{HOME}/.mcp-lazy/bin/mcp-lazy-shim"
-# One read-only call per server (reads state, changes nothing, starts nothing heavy). None = list-only.
+RT = os.environ.get("MCP_SIESTA_HOME") or f"{HOME}/.mcp-siesta"
+SERVERS = json.load(open(f"{RT}/servers.json")) if os.path.exists(f"{RT}/servers.json") else {}
+SHIM = f"{RT}/bin/mcp-siesta-shim"
+# One read-only call per server (reads state, changes nothing, starts nothing heavy). None or missing = list-only.
+# These are the author's servers; give your own with --probes '{"server": ["tool", {"arg": 1}]}'.
 PROBES = {"asmo": ("day", {"day": "today"}), "thundertalk": ("local_status", {}),
           "rosetta-memory": ("list_projects", {}), "startup-os": ("status", {}),
           "MobileBuildMCP": ("session_show_defaults", {}), "chrome-devtools": None, "drawio": None, "pencil": None}
+if "--probes" in sys.argv:
+    PROBES = {k: tuple(v) if v else None for k, v in json.loads(sys.argv[sys.argv.index("--probes") + 1]).items()}
 VOLATILE = ("timestamp", "generated", "uptime", "pid", "elapsed", "took", "duration")
 
 
@@ -131,12 +134,15 @@ def compare(name: str, direct: dict, lazy: dict) -> dict:
 
 def main() -> int:
     out_json = sys.argv[sys.argv.index("--json") + 1] if "--json" in sys.argv else None
-    only = [a for a in sys.argv[1:] if not a.startswith("--") and a != out_json]
+    skip = {out_json, sys.argv[sys.argv.index("--probes") + 1] if "--probes" in sys.argv else None}
+    only = [a for a in sys.argv[1:] if not a.startswith("--") and a not in skip]
     reports = []
     for name, spec in SERVERS.items():
         if only and name not in only:
             continue
-        orig = spec["orig"]
+        if spec.get("disabled") or not (spec.get("orig") or spec).get("command"):
+            continue
+        orig = spec.get("orig") or spec  # mcp-siesta keeps the launch spec itself; legacy mcp-lazy under "orig"
         probe = PROBES.get(name)
         direct = session([orig["command"], *orig.get("args", [])], probe, orig.get("env"))
         lazy = session([SHIM, name], probe)

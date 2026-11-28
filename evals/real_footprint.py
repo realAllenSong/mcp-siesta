@@ -1,37 +1,42 @@
-"""What each of the user's real MCP servers costs once started: its original command (from ~/.mcp-lazy/servers.json)
-is started directly, initialized, asked for tools/list, left 3 s to settle, and the phys_footprint of its whole process
-tree is measured. No tool is called, no model is used. Combined with the head-to-head's wrapper costs this gives the
-memory of N sessions on this machine with and without mcp-lazy.
+"""What each of your real MCP servers costs once started: its original command (from mcp-siesta's servers.json, or
+any servers.json given with --servers) is started directly, initialized, asked for tools/list, left 3 s to settle,
+and the memory of its whole process tree is measured (memory.py: phys_footprint on macOS, Pss on Linux). No tool is
+called, no model is used. Feed the sizes to headtohead.py to see what N sessions cost with and without mcp-siesta.
 
-    python3 real_footprint.py [--json out.json]
+    python3 real_footprint.py [--servers ~/.mcp-siesta/servers.json] [--json out.json]
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1]))
+sys.path.insert(0, str(HERE.parent / "tests"))
 sys.path.insert(0, str(HERE))
-from headtohead import INIT, ps_table, tree  # noqa: E402
-from parity import SERVERS, Client  # noqa: E402
-from rosetta_core.guard import footprint  # noqa: E402
+from mcpclient import INIT, MCP as Client  # noqa: E402
+from memory import footprint, ps_table, tree  # noqa: E402
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--servers", default=os.path.join(os.environ.get("MCP_SIESTA_HOME") or
+                                                      os.path.expanduser("~/.mcp-siesta"), "servers.json"))
     ap.add_argument("--json")
     a = ap.parse_args()
+    servers = json.load(open(os.path.expanduser(a.servers)))
     rows = []
-    for name, spec in SERVERS.items():
-        if spec.get("disabled") or "orig" not in spec:
+    for name, spec in servers.items():
+        if spec.get("disabled"):
             continue
-        o = spec["orig"]
+        o = spec.get("orig") or spec  # the legacy mcp-lazy file kept the original entry under "orig"
+        if not o.get("command"):
+            continue
         t0 = time.perf_counter()
-        c = Client([o["command"], *o.get("args", [])], env=o.get("env"))
+        c = Client([os.path.expanduser(o["command"]), *o.get("args", [])], env={**os.environ, **(o.get("env") or {})})
         r, _ = c.call("initialize", INIT, timeout=120)
         c.notify("notifications/initialized")
         c.call("tools/list", {}, timeout=60)
