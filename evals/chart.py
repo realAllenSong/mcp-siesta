@@ -20,7 +20,10 @@ PANEL_W, TOP, BOTTOM, LEFT, GAP = 400, 100, 425, 80, 130
 
 
 def fmt_mb(mb: float) -> str:
-    return f"{mb / 1024:.1f} GB" if mb >= 1024 else f"{mb:.0f} MB"
+    if mb >= 1024:
+        g = mb / 1024
+        return f"{g:.0f} GB" if g == int(g) else f"{g:.1f} GB"
+    return f"{mb:.0f} MB"
 
 
 def main() -> None:
@@ -28,8 +31,9 @@ def main() -> None:
     rows = data["rows"]
     ks = sorted({r["sessions"] for r in rows})
     vals = [r[p]["total_mb"] for r in rows for p in ("idle", "awake") if p in r]
-    lo = 10 ** math.floor(math.log10(max(1, min(vals))))
-    hi = 10 ** math.ceil(math.log10(max(vals)))
+    ticks = [t for t in (1, 10, 100, 1024, 10240, 102400)]
+    lo = max(t for t in ticks if t <= max(1, min(vals)))
+    hi = min(t for t in ticks if t >= max(vals))
     ly = lambda mb: TOP + (BOTTOM - TOP) * (1 - (math.log10(max(mb, lo)) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)))  # noqa: E731
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif">',
            "<style>",
@@ -48,12 +52,10 @@ def main() -> None:
         x0 = LEFT + pi_ * (PANEL_W + GAP)
         lx = lambda k: x0 + PANEL_W * (math.log2(k) - math.log2(ks[0])) / max(1e-9, math.log2(ks[-1]) - math.log2(ks[0]))  # noqa: E731
         out.append(f'<text class="t1" x="{x0}" y="{TOP - 14}" font-weight="600">{title}</text>')
-        dec = lo
-        while dec <= hi:
+        for dec in (t for t in ticks if lo <= t <= hi):
             y = ly(dec)
             out.append(f'<line class="grid" x1="{x0}" x2="{x0 + PANEL_W}" y1="{y:.1f}" y2="{y:.1f}"/>')
             out.append(f'<text class="t2" x="{x0 - 8}" y="{y + 4:.1f}" text-anchor="end">{fmt_mb(dec)}</text>')
-            dec *= 10
         out.append(f'<line class="axis" x1="{x0}" x2="{x0 + PANEL_W}" y1="{BOTTOM}" y2="{BOTTOM}"/>')
         for k in ks:
             out.append(f'<text class="t2" x="{lx(k):.1f}" y="{BOTTOM + 18}" text-anchor="middle">{k}</text>')

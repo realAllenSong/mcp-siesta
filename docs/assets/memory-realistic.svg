@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 500" width="1100" height="500" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif">
+<style>
+.bg{fill:#fcfcfb}.t1{fill:#0b0b0b}.t2{fill:#52514e}.grid{stroke:#e4e3df}.axis{stroke:#bdbcb6}
+.s0{stroke:#2a78d6;fill:#2a78d6}
+.s1{stroke:#eb6834;fill:#eb6834}
+.s2{stroke:#1baf7a;fill:#1baf7a}
+.s3{stroke:#eda100;fill:#eda100}
+@media (prefers-color-scheme: dark){.bg{fill:#1a1a19}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.grid{stroke:#2e2e2c}.axis{stroke:#4a4a47}.s0{stroke:#3987e5;fill:#3987e5}.s1{stroke:#d95926;fill:#d95926}.s2{stroke:#199e70;fill:#199e70}.s3{stroke:#c98500;fill:#c98500}}
+.line{fill:none;stroke-width:2}.dash{stroke-dasharray:5 4}.hollow{fill-opacity:0;stroke-width:2}
+text{font-size:13px}.title{font-size:17px;font-weight:600}.sub{font-size:13px}.lab{font-size:12px}
+</style>
+<rect class="bg" width="1100" height="500" rx="8"/>
+<text class="t1 title" x="30" y="32">Memory of K sessions, each with the same 8 MCP servers</text>
+<text class="t2 sub" x="30" y="54">phys_footprint of every process the sessions cause; log scale; hollow points on dashed lines are extrapolated (linear in K), not run</text>
+<text class="t1" x="80" y="86" font-weight="600">Idle (after the handshake)</text>
+<line class="grid" x1="80" x2="480" y1="425.0" y2="425.0"/>
+<text class="t2" x="72" y="429.0" text-anchor="end">10 MB</text>
+<line class="grid" x1="80" x2="480" y1="344.0" y2="344.0"/>
+<text class="t2" x="72" y="348.0" text-anchor="end">100 MB</text>
+<line class="grid" x1="80" x2="480" y1="262.1" y2="262.1"/>
+<text class="t2" x="72" y="266.1" text-anchor="end">1 GB</text>
+<line class="grid" x1="80" x2="480" y1="181.0" y2="181.0"/>
+<text class="t2" x="72" y="185.0" text-anchor="end">10 GB</text>
+<line class="grid" x1="80" x2="480" y1="100.0" y2="100.0"/>
+<text class="t2" x="72" y="104.0" text-anchor="end">100 GB</text>
+<line class="axis" x1="80" x2="480" y1="425" y2="425"/>
+<text class="t2" x="80.0" y="443" text-anchor="middle">1</text>
+<text class="t2" x="160.0" y="443" text-anchor="middle">2</text>
+<text class="t2" x="240.0" y="443" text-anchor="middle">4</text>
+<text class="t2" x="320.0" y="443" text-anchor="middle">8</text>
+<text class="t2" x="400.0" y="443" text-anchor="middle">16</text>
+<text class="t2" x="480.0" y="443" text-anchor="middle">32</text>
+<text class="t2" x="280.0" y="463" text-anchor="middle">open sessions (K)</text>
+<line class="line s0" x1="80.0" y1="389.3" x2="160.0" y2="382.6"/>
+<line class="line s0" x1="160.0" y1="382.6" x2="240.0" y2="366.7"/>
+<line class="line s0" x1="240.0" y1="366.7" x2="320.0" y2="349.2"/>
+<line class="line s0" x1="320.0" y1="349.2" x2="400.0" y2="329.8"/>
+<line class="line s0" x1="400.0" y1="329.8" x2="480.0" y2="307.4"/>
+<circle class="s0 " cx="80.0" cy="389.3" r="4"><title>mcp-siesta, K=1: 28 MB</title></circle>
+<circle class="s0 " cx="160.0" cy="382.6" r="4"><title>mcp-siesta, K=2: 33 MB</title></circle>
+<circle class="s0 " cx="240.0" cy="366.7" r="4"><title>mcp-siesta, K=4: 52 MB</title></circle>
+<circle class="s0 " cx="320.0" cy="349.2" r="4"><title>mcp-siesta, K=8: 86 MB</title></circle>
+<circle class="s0 " cx="400.0" cy="329.8" r="4"><title>mcp-siesta, K=16: 150 MB</title></circle>
+<circle class="s0 " cx="480.0" cy="307.4" r="4"><title>mcp-siesta, K=32: 282 MB</title></circle>
+<line class="line s1" x1="80.0" y1="341.7" x2="160.0" y2="328.2"/>
+<line class="line s1" x1="160.0" y1="328.2" x2="240.0" y2="310.9"/>
+<line class="line s1" x1="240.0" y1="310.9" x2="320.0" y2="290.7"/>
+<line class="line s1" x1="320.0" y1="290.7" x2="400.0" y2="268.6"/>
+<line class="line s1" x1="400.0" y1="268.6" x2="480.0" y2="245.4"/>
+<circle class="s1 " cx="80.0" cy="341.7" r="4"><title>mcp-ondemand-style (ref.), K=1: 107 MB</title></circle>
+<circle class="s1 " cx="160.0" cy="328.2" r="4"><title>mcp-ondemand-style (ref.), K=2: 156 MB</title></circle>
+<circle class="s1 " cx="240.0" cy="310.9" r="4"><title>mcp-ondemand-style (ref.), K=4: 256 MB</title></circle>
+<circle class="s1 " cx="320.0" cy="290.7" r="4"><title>mcp-ondemand-style (ref.), K=8: 454 MB</title></circle>
+<circle class="s1 " cx="400.0" cy="268.6" r="4"><title>mcp-ondemand-style (ref.), K=16: 851 MB</title></circle>
+<circle class="s1 " cx="480.0" cy="245.4" r="4"><title>mcp-ondemand-style (ref.), K=32: 1.6 GB</title></circle>
+<line class="line s2" x1="80.0" y1="366.4" x2="160.0" y2="341.0"/>
+<line class="line s2" x1="160.0" y1="341.0" x2="240.0" y2="318.3"/>
+<line class="line s2" x1="240.0" y1="318.3" x2="320.0" y2="293.0"/>
+<line class="line s2" x1="320.0" y1="293.0" x2="400.0" y2="268.9"/>
+<line class="line s2" x1="400.0" y1="268.9" x2="480.0" y2="244.5"/>
+<circle class="s2 " cx="80.0" cy="366.4" r="4"><title>proxy per server per session (ref.), K=1: 53 MB</title></circle>
+<circle class="s2 " cx="160.0" cy="341.0" r="4"><title>proxy per server per session (ref.), K=2: 109 MB</title></circle>
+<circle class="s2 " cx="240.0" cy="318.3" r="4"><title>proxy per server per session (ref.), K=4: 207 MB</title></circle>
+<circle class="s2 " cx="320.0" cy="293.0" r="4"><title>proxy per server per session (ref.), K=8: 425 MB</title></circle>
+<circle class="s2 " cx="400.0" cy="268.9" r="4"><title>proxy per server per session (ref.), K=16: 844 MB</title></circle>
+<circle class="s2 " cx="480.0" cy="244.5" r="4"><title>proxy per server per session (ref.), K=32: 1.6 GB</title></circle>
+<line class="line s3" x1="80.0" y1="272.4" x2="160.0" y2="248.0"/>
+<line class="line s3" x1="160.0" y1="248.0" x2="240.0" y2="223.7"/>
+<line class="line s3" x1="240.0" y1="223.7" x2="320.0" y2="199.2"/>
+<line class="line s3 dash" x1="320.0" y1="199.2" x2="400.0" y2="174.8"/>
+<line class="line s3 dash" x1="400.0" y1="174.8" x2="480.0" y2="150.4"/>
+<circle class="s3 " cx="80.0" cy="272.4" r="4"><title>no gateway, K=1: 764 MB</title></circle>
+<circle class="s3 " cx="160.0" cy="248.0" r="4"><title>no gateway, K=2: 1.5 GB</title></circle>
+<circle class="s3 " cx="240.0" cy="223.7" r="4"><title>no gateway, K=4: 3.0 GB</title></circle>
+<circle class="s3 " cx="320.0" cy="199.2" r="4"><title>no gateway, K=8: 6.0 GB</title></circle>
+<circle class="s3 hollow" cx="400.0" cy="174.8" r="4"><title>no gateway, K=16: 11.9 GB (extrapolated)</title></circle>
+<circle class="s3 hollow" cx="480.0" cy="150.4" r="4"><title>no gateway, K=32: 23.9 GB (extrapolated)</title></circle>
+<text class="t1 lab" x="488" y="154.4">23.9 GB</text>
+<text class="t1 lab" x="488" y="248.5">1.6 GB</text>
+<text class="t1 lab" x="488" y="263.5">1.6 GB</text>
+<text class="t1 lab" x="488" y="311.4">282 MB</text>
+<text class="t1" x="610" y="86" font-weight="600">Every server used once per session</text>
+<line class="grid" x1="610" x2="1010" y1="425.0" y2="425.0"/>
+<text class="t2" x="602" y="429.0" text-anchor="end">10 MB</text>
+<line class="grid" x1="610" x2="1010" y1="344.0" y2="344.0"/>
+<text class="t2" x="602" y="348.0" text-anchor="end">100 MB</text>
+<line class="grid" x1="610" x2="1010" y1="262.1" y2="262.1"/>
+<text class="t2" x="602" y="266.1" text-anchor="end">1 GB</text>
+<line class="grid" x1="610" x2="1010" y1="181.0" y2="181.0"/>
+<text class="t2" x="602" y="185.0" text-anchor="end">10 GB</text>
+<line class="grid" x1="610" x2="1010" y1="100.0" y2="100.0"/>
+<text class="t2" x="602" y="104.0" text-anchor="end">100 GB</text>
+<line class="axis" x1="610" x2="1010" y1="425" y2="425"/>
+<text class="t2" x="610.0" y="443" text-anchor="middle">1</text>
+<text class="t2" x="690.0" y="443" text-anchor="middle">2</text>
+<text class="t2" x="770.0" y="443" text-anchor="middle">4</text>
+<text class="t2" x="850.0" y="443" text-anchor="middle">8</text>
+<text class="t2" x="930.0" y="443" text-anchor="middle">16</text>
+<text class="t2" x="1010.0" y="443" text-anchor="middle">32</text>
+<text class="t2" x="810.0" y="463" text-anchor="middle">open sessions (K)</text>
+<line class="line s0" x1="610.0" y1="271.1" x2="690.0" y2="255.1"/>
+<line class="line s0" x1="690.0" y1="255.1" x2="770.0" y2="235.5"/>
+<line class="line s0" x1="770.0" y1="235.5" x2="850.0" y2="214.0"/>
+<line class="line s0 dash" x1="850.0" y1="214.0" x2="930.0" y2="191.1"/>
+<line class="line s0 dash" x1="930.0" y1="191.1" x2="1010.0" y2="167.5"/>
+<circle class="s0 " cx="610.0" cy="271.1" r="4"><title>mcp-siesta, K=1: 792 MB</title></circle>
+<circle class="s0 " cx="690.0" cy="255.1" r="4"><title>mcp-siesta, K=2: 1.2 GB</title></circle>
+<circle class="s0 " cx="770.0" cy="235.5" r="4"><title>mcp-siesta, K=4: 2.1 GB</title></circle>
+<circle class="s0 " cx="850.0" cy="214.0" r="4"><title>mcp-siesta, K=8: 3.9 GB</title></circle>
+<circle class="s0 hollow" cx="930.0" cy="191.1" r="4"><title>mcp-siesta, K=16: 7.5 GB (extrapolated)</title></circle>
+<circle class="s0 hollow" cx="1010.0" cy="167.5" r="4"><title>mcp-siesta, K=32: 14.7 GB (extrapolated)</title></circle>
+<line class="line s1" x1="610.0" y1="267.8" x2="690.0" y2="251.8"/>
+<line class="line s1" x1="690.0" y1="251.8" x2="770.0" y2="232.5"/>
+<line class="line s1" x1="770.0" y1="232.5" x2="850.0" y2="210.9"/>
+<line class="line s1 dash" x1="850.0" y1="210.9" x2="930.0" y2="188.1"/>
+<line class="line s1 dash" x1="930.0" y1="188.1" x2="1010.0" y2="164.5"/>
+<circle class="s1 " cx="610.0" cy="267.8" r="4"><title>mcp-ondemand-style (ref.), K=1: 871 MB</title></circle>
+<circle class="s1 " cx="690.0" cy="251.8" r="4"><title>mcp-ondemand-style (ref.), K=2: 1.3 GB</title></circle>
+<circle class="s1 " cx="770.0" cy="232.5" r="4"><title>mcp-ondemand-style (ref.), K=4: 2.3 GB</title></circle>
+<circle class="s1 " cx="850.0" cy="210.9" r="4"><title>mcp-ondemand-style (ref.), K=8: 4.3 GB</title></circle>
+<circle class="s1 hollow" cx="930.0" cy="188.1" r="4"><title>mcp-ondemand-style (ref.), K=16: 8.2 GB (extrapolated)</title></circle>
+<circle class="s1 hollow" cx="1010.0" cy="164.5" r="4"><title>mcp-ondemand-style (ref.), K=32: 16.0 GB (extrapolated)</title></circle>
+<line class="line s2" x1="610.0" y1="269.9" x2="690.0" y2="245.4"/>
+<line class="line s2" x1="690.0" y1="245.4" x2="770.0" y2="221.2"/>
+<line class="line s2" x1="770.0" y1="221.2" x2="850.0" y2="196.7"/>
+<line class="line s2 dash" x1="850.0" y1="196.7" x2="930.0" y2="172.2"/>
+<line class="line s2 dash" x1="930.0" y1="172.2" x2="1010.0" y2="147.8"/>
+<circle class="s2 " cx="610.0" cy="269.9" r="4"><title>proxy per server per session (ref.), K=1: 821 MB</title></circle>
+<circle class="s2 " cx="690.0" cy="245.4" r="4"><title>proxy per server per session (ref.), K=2: 1.6 GB</title></circle>
+<circle class="s2 " cx="770.0" cy="221.2" r="4"><title>proxy per server per session (ref.), K=4: 3.2 GB</title></circle>
+<circle class="s2 " cx="850.0" cy="196.7" r="4"><title>proxy per server per session (ref.), K=8: 6.4 GB</title></circle>
+<circle class="s2 hollow" cx="930.0" cy="172.2" r="4"><title>proxy per server per session (ref.), K=16: 12.8 GB (extrapolated)</title></circle>
+<circle class="s2 hollow" cx="1010.0" cy="147.8" r="4"><title>proxy per server per session (ref.), K=32: 25.7 GB (extrapolated)</title></circle>
+<line class="line s3" x1="610.0" y1="272.4" x2="690.0" y2="248.0"/>
+<line class="line s3" x1="690.0" y1="248.0" x2="770.0" y2="223.7"/>
+<line class="line s3" x1="770.0" y1="223.7" x2="850.0" y2="199.2"/>
+<line class="line s3 dash" x1="850.0" y1="199.2" x2="930.0" y2="174.8"/>
+<line class="line s3 dash" x1="930.0" y1="174.8" x2="1010.0" y2="150.4"/>
+<circle class="s3 " cx="610.0" cy="272.4" r="4"><title>no gateway, K=1: 764 MB</title></circle>
+<circle class="s3 " cx="690.0" cy="248.0" r="4"><title>no gateway, K=2: 1.5 GB</title></circle>
+<circle class="s3 " cx="770.0" cy="223.7" r="4"><title>no gateway, K=4: 3.0 GB</title></circle>
+<circle class="s3 " cx="850.0" cy="199.2" r="4"><title>no gateway, K=8: 6.0 GB</title></circle>
+<circle class="s3 hollow" cx="930.0" cy="174.8" r="4"><title>no gateway, K=16: 11.9 GB (extrapolated)</title></circle>
+<circle class="s3 hollow" cx="1010.0" cy="150.4" r="4"><title>no gateway, K=32: 23.9 GB (extrapolated)</title></circle>
+<text class="t1 lab" x="1018" y="151.8">25.7 GB</text>
+<text class="t1 lab" x="1018" y="166.8">23.9 GB</text>
+<text class="t1 lab" x="1018" y="181.8">16.0 GB</text>
+<text class="t1 lab" x="1018" y="196.8">14.7 GB</text>
+<line class="line s0" x1="30" x2="52" y1="482" y2="482"/>
+<text class="t1" x="58" y="486">mcp-siesta</text>
+<line class="line s1" x1="285" x2="307" y1="482" y2="482"/>
+<text class="t1" x="313" y="486">mcp-ondemand-style (ref.)</text>
+<line class="line s2" x1="540" x2="562" y1="482" y2="482"/>
+<text class="t1" x="568" y="486">proxy per server per session (ref.)</text>
+<line class="line s3" x1="795" x2="817" y1="482" y2="482"/>
+<text class="t1" x="823" y="486">no gateway</text>
+</svg>

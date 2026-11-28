@@ -37,7 +37,7 @@ def main() -> None:
     print("\n| Latency (median) | handshake, all sessions | handshake, sessions after the first | first call, cold server "
           "| first call, server another session started | sessions share server state |")
     print("| --- | ---: | ---: | ---: | ---: | :---: |")
-    big = max(k for k in ks if any((a, k) in by and not by[(a, k)].get("extrapolated") for a in arms))
+    big = max(k for k in ks if all((a, k) in by and not by[(a, k)].get("extrapolated") for a in arms))
     for a in arms:
         r = by.get((a, big)) or {}
         f = lambda v: "-" if v is None else f"{v} ms"  # noqa: E731

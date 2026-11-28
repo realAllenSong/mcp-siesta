@@ -1,0 +1,559 @@
+{
+ "params": {
+  "profile": "synthetic",
+  "sessions": "1,4,8,16,32",
+  "servers": 8,
+  "mb": 30,
+  "start_s": 0.5,
+  "arms": "direct,per-session,ondemand-ref,mcp-siesta",
+  "budget_gb": 7.0,
+  "json": "evals/results/h2h-synthetic-darwin-20261128.json"
+ },
+ "machine": "darwin arm64",
+ "metric": "phys_footprint",
+ "python_base_mb": 5.7,
+ "servers": {
+  "fake0": {
+   "mb": 30,
+   "start_s": 0.5,
+   "perSession": false
+  },
+  "fake1": {
+   "mb": 30,
+   "start_s": 0.5,
+   "perSession": false
+  },
+  "fake2": {
+   "mb": 30,
+   "start_s": 0.5,
+   "perSession": false
+  },
+  "fake3": {
+   "mb": 30,
+   "start_s": 0.5,
+   "perSession": false
+  },
+  "fake4": {
+   "mb": 30,
+   "start_s": 0.5,
+   "perSession": false
+  },
+  "fake5": {
+   "mb": 30,
+   "start_s": 0.5,
+   "perSession": false
+  },
+  "fake6": {
+   "mb": 30,
+   "start_s": 0.5,
+   "perSession": false
+  },
+  "fake7": {
+   "mb": 30,
+   "start_s": 0.5,
+   "perSession": false
+  }
+ },
+ "date": "2026-11-28",
+ "rows": [
+  {
+   "arm": "direct",
+   "sessions": 1,
+   "servers": 8,
+   "idle": {
+    "total_mb": 241.2,
+    "processes": 8,
+    "server_copies": 8,
+    "servers_mb": 241.2,
+    "gateway_mb": 0.0
+   },
+   "handshake_ms_median": 536.1,
+   "handshake_ms_max": 540.9,
+   "handshake_ms_later_sessions_median": null,
+   "awake": {
+    "total_mb": 241.4,
+    "processes": 8,
+    "server_copies": 8,
+    "servers_mb": 241.4,
+    "gateway_mb": 0.0
+   },
+   "first_call_ms_session1_median": 0.2,
+   "first_call_ms_session1_max": 0.2,
+   "first_call_ms_other_sessions_median": null
+  },
+  {
+   "arm": "per-session",
+   "sessions": 1,
+   "servers": 8,
+   "idle": {
+    "total_mb": 52.7,
+    "processes": 8,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 52.7
+   },
+   "handshake_ms_median": 35.9,
+   "handshake_ms_max": 41.5,
+   "handshake_ms_later_sessions_median": null,
+   "awake": {
+    "total_mb": 296.1,
+    "processes": 16,
+    "server_copies": 8,
+    "servers_mb": 241.9,
+    "gateway_mb": 54.2
+   },
+   "first_call_ms_session1_median": 534.2,
+   "first_call_ms_session1_max": 534.7,
+   "first_call_ms_other_sessions_median": null
+  },
+  {
+   "arm": "ondemand-ref",
+   "sessions": 1,
+   "servers": 8,
+   "idle": {
+    "total_mb": 107.0,
+    "processes": 2,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 107.0
+   },
+   "handshake_ms_median": 185.2,
+   "handshake_ms_max": 185.2,
+   "handshake_ms_later_sessions_median": null,
+   "awake": {
+    "total_mb": 348.1,
+    "processes": 10,
+    "server_copies": 8,
+    "servers_mb": 239.3,
+    "gateway_mb": 108.8
+   },
+   "first_call_ms_session1_median": 536.7,
+   "first_call_ms_session1_max": 554.0,
+   "first_call_ms_other_sessions_median": null
+  },
+  {
+   "arm": "mcp-siesta",
+   "sessions": 1,
+   "servers": 8,
+   "idle": {
+    "total_mb": 27.4,
+    "processes": 9,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 27.4
+   },
+   "handshake_ms_median": 123.2,
+   "handshake_ms_max": 217.1,
+   "handshake_ms_later_sessions_median": null,
+   "awake": {
+    "total_mb": 271.3,
+    "processes": 17,
+    "server_copies": 8,
+    "servers_mb": 242.0,
+    "gateway_mb": 29.4
+   },
+   "first_call_ms_session1_median": 555.8,
+   "first_call_ms_session1_max": 559.5,
+   "first_call_ms_other_sessions_median": null
+  },
+  {
+   "arm": "direct",
+   "sessions": 4,
+   "servers": 8,
+   "idle": {
+    "total_mb": 961.0,
+    "processes": 32,
+    "server_copies": 32,
+    "servers_mb": 961.0,
+    "gateway_mb": 0.0
+   },
+   "handshake_ms_median": 538.0,
+   "handshake_ms_max": 544.3,
+   "handshake_ms_later_sessions_median": 536.6,
+   "awake": {
+    "total_mb": 962.2,
+    "processes": 32,
+    "server_copies": 32,
+    "servers_mb": 962.2,
+    "gateway_mb": 0.0
+   },
+   "first_call_ms_session1_median": 0.2,
+   "first_call_ms_session1_max": 0.3,
+   "first_call_ms_other_sessions_median": 0.2,
+   "sessions_share_state": false
+  },
+  {
+   "arm": "per-session",
+   "sessions": 4,
+   "servers": 8,
+   "idle": {
+    "total_mb": 217.3,
+    "processes": 32,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 217.3
+   },
+   "handshake_ms_median": 37.6,
+   "handshake_ms_max": 45.4,
+   "handshake_ms_later_sessions_median": 38.4,
+   "awake": {
+    "total_mb": 1197.1,
+    "processes": 64,
+    "server_copies": 32,
+    "servers_mb": 972.8,
+    "gateway_mb": 224.3
+   },
+   "first_call_ms_session1_median": 540.7,
+   "first_call_ms_session1_max": 541.5,
+   "first_call_ms_other_sessions_median": 555.3,
+   "sessions_share_state": false
+  },
+  {
+   "arm": "ondemand-ref",
+   "sessions": 4,
+   "servers": 8,
+   "idle": {
+    "total_mb": 255.5,
+    "processes": 5,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 255.5
+   },
+   "handshake_ms_median": 66.3,
+   "handshake_ms_max": 163.8,
+   "handshake_ms_later_sessions_median": 65.7,
+   "awake": {
+    "total_mb": 498.5,
+    "processes": 13,
+    "server_copies": 8,
+    "servers_mb": 239.8,
+    "gateway_mb": 258.7
+   },
+   "first_call_ms_session1_median": 538.6,
+   "first_call_ms_session1_max": 539.7,
+   "first_call_ms_other_sessions_median": 0.3,
+   "sessions_share_state": true
+  },
+  {
+   "arm": "mcp-siesta",
+   "sessions": 4,
+   "servers": 8,
+   "idle": {
+    "total_mb": 52.6,
+    "processes": 33,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 52.6
+   },
+   "handshake_ms_median": 13.2,
+   "handshake_ms_max": 111.9,
+   "handshake_ms_later_sessions_median": 12.6,
+   "awake": {
+    "total_mb": 297.0,
+    "processes": 41,
+    "server_copies": 8,
+    "servers_mb": 240.9,
+    "gateway_mb": 56.1
+   },
+   "first_call_ms_session1_median": 552.8,
+   "first_call_ms_session1_max": 566.0,
+   "first_call_ms_other_sessions_median": 11.3,
+   "sessions_share_state": true
+  },
+  {
+   "arm": "direct",
+   "sessions": 8,
+   "servers": 8,
+   "idle": {
+    "total_mb": 1932.4,
+    "processes": 64,
+    "server_copies": 64,
+    "servers_mb": 1932.4,
+    "gateway_mb": 0.0
+   },
+   "handshake_ms_median": 540.6,
+   "handshake_ms_max": 559.8,
+   "handshake_ms_later_sessions_median": 540.8,
+   "awake": {
+    "total_mb": 1934.3,
+    "processes": 64,
+    "server_copies": 64,
+    "servers_mb": 1934.3,
+    "gateway_mb": 0.0
+   },
+   "first_call_ms_session1_median": 0.2,
+   "first_call_ms_session1_max": 0.3,
+   "first_call_ms_other_sessions_median": 0.2,
+   "sessions_share_state": false
+  },
+  {
+   "arm": "per-session",
+   "sessions": 8,
+   "servers": 8,
+   "idle": {
+    "total_mb": 442.1,
+    "processes": 64,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 442.1
+   },
+   "handshake_ms_median": 38.9,
+   "handshake_ms_max": 48.0,
+   "handshake_ms_later_sessions_median": 39.0,
+   "awake": {
+    "total_mb": 2408.2,
+    "processes": 128,
+    "server_copies": 64,
+    "servers_mb": 1953.0,
+    "gateway_mb": 455.2
+   },
+   "first_call_ms_session1_median": 535.8,
+   "first_call_ms_session1_max": 537.8,
+   "first_call_ms_other_sessions_median": 662.3,
+   "sessions_share_state": false
+  },
+  {
+   "arm": "ondemand-ref",
+   "sessions": 8,
+   "servers": 8,
+   "idle": {
+    "total_mb": 453.3,
+    "processes": 9,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 453.3
+   },
+   "handshake_ms_median": 72.2,
+   "handshake_ms_max": 203.3,
+   "handshake_ms_later_sessions_median": 71.9,
+   "awake": {
+    "total_mb": 698.0,
+    "processes": 17,
+    "server_copies": 8,
+    "servers_mb": 241.8,
+    "gateway_mb": 456.3
+   },
+   "first_call_ms_session1_median": 539.1,
+   "first_call_ms_session1_max": 541.7,
+   "first_call_ms_other_sessions_median": 0.6,
+   "sessions_share_state": true
+  },
+  {
+   "arm": "mcp-siesta",
+   "sessions": 8,
+   "servers": 8,
+   "idle": {
+    "total_mb": 87.6,
+    "processes": 65,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 87.6
+   },
+   "handshake_ms_median": 14.6,
+   "handshake_ms_max": 113.7,
+   "handshake_ms_later_sessions_median": 14.3,
+   "awake": {
+    "total_mb": 333.2,
+    "processes": 73,
+    "server_copies": 8,
+    "servers_mb": 242.1,
+    "gateway_mb": 91.0
+   },
+   "first_call_ms_session1_median": 550.2,
+   "first_call_ms_session1_max": 559.8,
+   "first_call_ms_other_sessions_median": 2.1,
+   "sessions_share_state": true
+  },
+  {
+   "arm": "direct",
+   "sessions": 16,
+   "servers": 8,
+   "idle": {
+    "total_mb": 3858.5,
+    "processes": 128,
+    "server_copies": 128,
+    "servers_mb": 3858.5,
+    "gateway_mb": 0.0
+   },
+   "handshake_ms_median": 541.6,
+   "handshake_ms_max": 636.4,
+   "handshake_ms_later_sessions_median": 541.5,
+   "awake": {
+    "total_mb": 3861.6,
+    "processes": 128,
+    "server_copies": 128,
+    "servers_mb": 3861.6,
+    "gateway_mb": 0.0
+   },
+   "first_call_ms_session1_median": 0.3,
+   "first_call_ms_session1_max": 0.3,
+   "first_call_ms_other_sessions_median": 0.2,
+   "sessions_share_state": false
+  },
+  {
+   "arm": "per-session",
+   "sessions": 16,
+   "servers": 8,
+   "idle": {
+    "total_mb": 842.2,
+    "processes": 128,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 842.2
+   },
+   "handshake_ms_median": 35.3,
+   "handshake_ms_max": 44.2,
+   "handshake_ms_later_sessions_median": 35.3,
+   "awake": {
+    "total_mb": 4764.3,
+    "processes": 256,
+    "server_copies": 128,
+    "servers_mb": 3883.3,
+    "gateway_mb": 881.0
+   },
+   "first_call_ms_session1_median": 535.7,
+   "first_call_ms_session1_max": 536.0,
+   "first_call_ms_other_sessions_median": 606.2,
+   "sessions_share_state": false
+  },
+  {
+   "arm": "ondemand-ref",
+   "sessions": 16,
+   "servers": 8,
+   "idle": {
+    "total_mb": 851.1,
+    "processes": 17,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 851.1
+   },
+   "handshake_ms_median": 67.2,
+   "handshake_ms_max": 177.0,
+   "handshake_ms_later_sessions_median": 66.7,
+   "awake": {
+    "total_mb": 1098.2,
+    "processes": 25,
+    "server_copies": 8,
+    "servers_mb": 240.1,
+    "gateway_mb": 858.1
+   },
+   "first_call_ms_session1_median": 538.6,
+   "first_call_ms_session1_max": 540.8,
+   "first_call_ms_other_sessions_median": 0.7,
+   "sessions_share_state": true
+  },
+  {
+   "arm": "mcp-siesta",
+   "sessions": 16,
+   "servers": 8,
+   "idle": {
+    "total_mb": 150.1,
+    "processes": 129,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 150.1
+   },
+   "handshake_ms_median": 13.3,
+   "handshake_ms_max": 115.4,
+   "handshake_ms_later_sessions_median": 12.9,
+   "awake": {
+    "total_mb": 399.3,
+    "processes": 137,
+    "server_copies": 8,
+    "servers_mb": 243.4,
+    "gateway_mb": 155.9
+   },
+   "first_call_ms_session1_median": 553.8,
+   "first_call_ms_session1_max": 559.1,
+   "first_call_ms_other_sessions_median": 1.3,
+   "sessions_share_state": true
+  },
+  {
+   "arm": "direct",
+   "sessions": 32,
+   "idle": {
+    "total_mb": 7710.7
+   },
+   "awake": {
+    "total_mb": 7716.2
+   },
+   "extrapolated": [
+    "idle",
+    "awake"
+   ]
+  },
+  {
+   "arm": "per-session",
+   "sessions": 32,
+   "servers": 8,
+   "idle": {
+    "total_mb": 1687.5,
+    "processes": 256,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 1687.5
+   },
+   "handshake_ms_median": 35.5,
+   "handshake_ms_max": 45.7,
+   "handshake_ms_later_sessions_median": 35.5,
+   "awake": {
+    "total_mb": 9476.5
+   },
+   "extrapolated": [
+    "awake"
+   ]
+  },
+  {
+   "arm": "ondemand-ref",
+   "sessions": 32,
+   "servers": 8,
+   "idle": {
+    "total_mb": 1644.8,
+    "processes": 33,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 1644.8
+   },
+   "handshake_ms_median": 67.5,
+   "handshake_ms_max": 179.8,
+   "handshake_ms_later_sessions_median": 67.5,
+   "awake": {
+    "total_mb": 1896.4,
+    "processes": 41,
+    "server_copies": 8,
+    "servers_mb": 240.4,
+    "gateway_mb": 1656.0
+   },
+   "first_call_ms_session1_median": 539.5,
+   "first_call_ms_session1_max": 547.1,
+   "first_call_ms_other_sessions_median": 1.4,
+   "sessions_share_state": true
+  },
+  {
+   "arm": "mcp-siesta",
+   "sessions": 32,
+   "servers": 8,
+   "idle": {
+    "total_mb": 278.5,
+    "processes": 257,
+    "server_copies": 0,
+    "servers_mb": 0.0,
+    "gateway_mb": 278.5
+   },
+   "handshake_ms_median": 11.8,
+   "handshake_ms_max": 114.4,
+   "handshake_ms_later_sessions_median": 11.7,
+   "awake": {
+    "total_mb": 531.6,
+    "processes": 265,
+    "server_copies": 8,
+    "servers_mb": 243.5,
+    "gateway_mb": 288.1
+   },
+   "first_call_ms_session1_median": 553.0,
+   "first_call_ms_session1_max": 557.3,
+   "first_call_ms_other_sessions_median": 1.4,
+   "sessions_share_state": true
+  }
+ ]
+}
