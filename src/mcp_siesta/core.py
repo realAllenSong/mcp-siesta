@@ -649,10 +649,17 @@ class Backend:
             self.idle_handle = asyncio.get_running_loop().call_later(self.idle, fire)
 
     def _snapshot(self, force=False) -> None:
-        """Remember the process tree, so children that outlive the server (a browser) can still be found."""
+        """Remember the process tree, so children that outlive the server (a browser) can still be found. `ps` runs
+        in a worker thread: it takes tens of milliseconds and must not hold up the calls in flight."""
         if self.proc and (force or time.time() - self.tree_at > 30):
             self.tree_at = time.time()
-            self.tree = descendants(self.proc.pid, ps_table())
+            proc = self.proc
+
+            def take():
+                tree = descendants(proc.pid, ps_table())
+                if self.proc is proc:
+                    self.tree = tree
+            asyncio.get_running_loop().run_in_executor(None, take)
 
     async def stop(self, why: str) -> None:
         proc = self.proc
