@@ -15,8 +15,8 @@ ARMS = [  # fixed order: identity follows the design, never its rank
     ("per-session", "proxy per server per session (ref.)", "#1baf7a", "#199e70"),
     ("direct", "no gateway", "#eda100", "#c98500"),
 ]
-W, H = 1040, 470
-PANEL_W, TOP, BOTTOM, LEFT, GAP = 400, 70, 400, 70, 120
+W, H = 1100, 500
+PANEL_W, TOP, BOTTOM, LEFT, GAP = 400, 100, 425, 80, 130
 
 
 def fmt_mb(mb: float) -> str:
@@ -41,13 +41,13 @@ def main() -> None:
            "text{font-size:13px}.title{font-size:17px;font-weight:600}.sub{font-size:13px}.lab{font-size:12px}",
            "</style>",
            f'<rect class="bg" width="{W}" height="{H}" rx="8"/>',
-           f'<text class="t1 title" x="{LEFT - 40}" y="30">Memory of K sessions, each with the same 8 MCP servers</text>',
-           f'<text class="t2 sub" x="{LEFT - 40}" y="50">{data.get("metric", "")} of every process the sessions cause; '
+           f'<text class="t1 title" x="{LEFT - 50}" y="32">Memory of K sessions, each with the same {data["rows"][0].get("servers") or len(data.get("servers", {}))} MCP servers</text>',
+           f'<text class="t2 sub" x="{LEFT - 50}" y="54">{data.get("metric", "")} of every process the sessions cause; '
            f'log scale; hollow points on dashed lines are extrapolated (linear in K), not run</text>']
     for pi_, (phase, title) in enumerate((("idle", "Idle (after the handshake)"), ("awake", "Every server used once per session"))):
         x0 = LEFT + pi_ * (PANEL_W + GAP)
         lx = lambda k: x0 + PANEL_W * (math.log2(k) - math.log2(ks[0])) / max(1e-9, math.log2(ks[-1]) - math.log2(ks[0]))  # noqa: E731
-        out.append(f'<text class="t1" x="{x0}" y="{TOP - 8}" font-weight="600">{title}</text>')
+        out.append(f'<text class="t1" x="{x0}" y="{TOP - 14}" font-weight="600">{title}</text>')
         dec = lo
         while dec <= hi:
             y = ly(dec)
@@ -77,9 +77,9 @@ def main() -> None:
             ends[j][0] = max(ends[j][0], ends[j - 1][0] + 15)
         for y, i, txt in ends:
             out.append(f'<text class="t1 lab" x="{x0 + PANEL_W + 8}" y="{y + 4:.1f}">{txt}</text>')
-    lx0 = LEFT - 40
+    lx0 = LEFT - 50
     for i, (_arm, label, _lt, _dk) in enumerate(ARMS):  # legend
-        x = lx0 + i * 240
+        x = lx0 + i * 255
         out.append(f'<line class="line s{i}" x1="{x}" x2="{x + 22}" y1="{H - 18}" y2="{H - 18}"/>')
         out.append(f'<text class="t1" x="{x + 28}" y="{H - 14}">{label}</text>')
     out.append("</svg>")
