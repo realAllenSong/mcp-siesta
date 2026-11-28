@@ -424,7 +424,10 @@ class Backend:
                 "protocolVersion": BACKEND_PROTOCOL, "capabilities": {},
                 "clientInfo": {"name": NAME, "version": VERSION}}), timeout)
             self._write({"jsonrpc": "2.0", "method": "notifications/initialized"})
-            await self._sync(init)
+            if read_cache(self.name, self.spec) is None:
+                await self._sync(init)  # first start ever: the lists are needed before anything can be answered
+            else:  # known server: answer the waiting call first, check the lists for changes meanwhile
+                asyncio.ensure_future(self._sync_quietly(init))
             self.ready = True
             self.starts += 1
             self.failures, self.retry_at, self.last_error = 0, 0.0, None
@@ -584,6 +587,12 @@ class Backend:
         elif method in ("notifications/resources/updated", "notifications/message"):
             for s in self.d.sessions_of(self):
                 s.send(msg)
+
+    async def _sync_quietly(self, init) -> None:
+        try:
+            await self._sync(init)
+        except Exception as e:  # noqa: BLE001
+            log("list sync failed", self.label, e)
 
     async def _resync(self) -> None:
         try:
