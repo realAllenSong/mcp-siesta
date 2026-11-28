@@ -12,6 +12,7 @@
   mcp-siesta refresh [NAME...]             start servers once to rebuild their cached lists
   mcp-siesta stop | restart                stop the daemon and every server (sessions reconnect by themselves)
   mcp-siesta channels --project DIR PLUGIN...   Claude Code channel plugins off globally, on only in DIR
+  mcp-siesta migrate-mcp-lazy [--dry-run]  move Claude Code entries from mcp-lazy (this tool's earlier form)
   mcp-siesta version
 
 Clients: claude-code, claude-desktop, codex, cursor, gemini. Pi has no MCP of its own: see integrations/pi.
@@ -393,6 +394,60 @@ def cmd_restore(rest) -> None:
     print("restart sessions to use the restored servers.")
 
 
+# ---------------------------------------------------------------- from mcp-lazy (this project's earlier form)
+
+def cmd_migrate_mcp_lazy(rest) -> None:
+    """Claude Code entries that point at ~/.mcp-lazy/bin/mcp-lazy-shim move to mcp-siesta, keeping their settings.
+    The original entries mcp-lazy recorded become what `restore` puts back."""
+    import difflib
+    dry = "--dry-run" in rest
+    legacy_home = os.environ.get("MCP_LAZY_HOME") or os.path.expanduser("~/.mcp-lazy")
+    legacy = read_json(os.path.join(legacy_home, "servers.json"), {}) or {}
+    c = C.get("claude-code")
+    text = c.read()
+    if text is None:
+        sys.exit(f"no {tilde(c.path())}")
+    ents = c.entries(text)
+    todo = [(n, e) for n, e in ents.items() if os.path.basename(str(e.value.get("command") or "")) == "mcp-lazy-shim"]
+    if not todo:
+        print(f"nothing points at mcp-lazy in {tilde(c.path())}")
+        return
+    servers = load_servers(include_disabled=True)
+    new_text, records, st = text, [], stamp()
+    for n, e in sorted(todo, key=lambda x: -x[1].start):
+        key = (e.value.get("args") or [n])[0]
+        old = legacy.get(key) or {}
+        orig = old.get("orig")
+        if not orig or not old.get("command"):
+            print(f"skip {n}: {legacy_home}/servers.json has no record of its original entry")
+            continue
+        spec = {k: old[k] for k in ("command", "args", "env", "cwd") if old.get(k)}
+        servers[key] = {**spec, **{f: old[f] for f in C_OWN if f in old}}
+        cur = C.Entry(n, e.value, e.start, e.end, e.raw)
+        shim_raw = c.render(new_text, cur, c.shim_value(e.value, SHIM_PATH, key))
+        orig_raw = c.render(new_text, cur, orig)
+        new_text = c.replace(new_text, cur, shim_raw)
+        records.append({"client": c.id, "path": c.path(), "name": n, "key": key, "orig_text": orig_raw,
+                        "shim_text": shim_raw, "at": st, "from": "mcp-lazy"})
+    diff = "".join(difflib.unified_diff(text.splitlines(True), new_text.splitlines(True),
+                                        tilde(c.path()), tilde(c.path()) + " (after)", n=1))
+    print(diff or "no change")
+    if dry or not records:
+        return
+    ensure_installed()
+    backup_file(c, st)
+    write_json(SERVERS, servers)
+    need = sorted({r["key"] for r in records if not read_cache(r["key"], servers[r["key"]])})
+    failed = set(refresh(need)) if need else set()
+    if failed:
+        sys.exit(f"left everything unchanged: could not build the cache of {', '.join(sorted(failed))}")
+    c.write(new_text, text)
+    save_imports([r for r in load_imports() if not (r["client"] == c.id and r["name"] in {x["name"] for x in records})]
+                 + records)
+    print(f"{len(records)} servers moved from mcp-lazy to {NAME}. Backup: {tilde(os.path.join(BACKUPS, st))}/. "
+          f"Stop the old daemon with `python3 {legacy_home}/bin/mcp_lazy.py stop` once open sessions are restarted.")
+
+
 # ---------------------------------------------------------------- by hand
 
 def cmd_add(rest) -> None:
@@ -556,7 +611,7 @@ def main() -> None:
         return core.run_daemon()
     table = {"install": cmd_install, "clients": cmd_clients, "import": cmd_import, "restore": cmd_restore,
              "add": cmd_add, "snippet": cmd_snippet, "set": cmd_set, "status": cmd_status, "stop": cmd_stop,
-             "channels": cmd_channels}
+             "channels": cmd_channels, "migrate-mcp-lazy": cmd_migrate_mcp_lazy}
     if cmd in table:
         return table[cmd](rest)
     if cmd == "refresh":

@@ -269,3 +269,30 @@ def test_symlinked_config_is_followed(env):
     assert os.path.islink(path)
     env.cli("restore", "--client", "gemini")
     assert os.path.islink(path) and open(real).read() == before
+
+
+def test_migrate_from_mcp_lazy(env):
+    """Entries that point at the old mcp-lazy shim move to mcp-siesta; restore gives back the pre-mcp-lazy entry."""
+    legacy = os.path.join(env.home, ".mcp-lazy")
+    os.makedirs(os.path.join(legacy, "bin"))
+    orig = {"type": "stdio", "command": PY, "args": [str(FAKE), "fake", "5", "0.1"], "env": {}}
+    json.dump({"fake": {"command": PY, "args": orig["args"], "idle": 120, "perSession": True, "orig": orig}},
+              open(os.path.join(legacy, "servers.json"), "w"))
+    lazy_entry = {"type": "stdio", "command": os.path.join(legacy, "bin", "mcp-lazy-shim"), "args": ["fake"], "env": {}}
+    path = os.path.join(env.home, ".claude.json")
+    json.dump({"numStartups": 3, "mcpServers": {"fake": lazy_entry, "remote": {"type": "http", "url": "https://x"}}},
+              open(path, "w"), indent=2)
+    r = env.cli("migrate-mcp-lazy", "--dry-run")
+    assert "mcp-lazy-shim" in r.stdout and SHIM in r.stdout
+    assert json.load(open(path))["mcpServers"]["fake"] == lazy_entry  # dry run wrote nothing
+    env.cli("migrate-mcp-lazy")
+    after = json.load(open(path))
+    assert after["mcpServers"]["fake"]["command"] == env.shim and after["mcpServers"]["remote"]["url"] == "https://x"
+    spec = json.load(open(os.path.join(env.rt, "servers.json")))["fake"]
+    assert spec["idle"] == 120 and spec["perSession"] is True
+    c = env.session("fake")
+    c.handshake()
+    assert c.tool("echo", text="moved") == "moved"
+    c.close()
+    env.cli("restore")
+    assert json.load(open(path))["mcpServers"]["fake"] == orig
