@@ -145,7 +145,7 @@ class Client:
         return bool(v.get("url") or v.get("httpUrl") or v.get("serverUrl")
                     or (v.get("type") or "stdio") not in ("stdio",) or not v.get("command"))
 
-    def to_spec(self, v: dict):
+    def to_spec(self, v: dict, name: str = ""):
         """(launch spec, None) or (None, why it stays as it is). The entry's text is kept as written; the daemon
         expands its variables by this client's rules (core.expand), so it means what it meant here."""
         if not isinstance(v, dict):
@@ -296,7 +296,20 @@ class Codex(Client):
     def remote(self, v):
         return bool(v.get("url") or not v.get("command"))
 
-    def to_spec(self, v):
+    # Servers the Codex app installs and wires per session (node_repl, computer use): their command lives in the
+    # app bundle or is relative to it, and env_vars carry per-session pipe paths. One shared copy would hand one
+    # session's pipes to another, so they stay where they are.
+    NATIVE_NAMES = {"node_repl", "cua_repl", "computer-use", "computer_use"}
+    NATIVE_PATHS = ("/ChatGPT.app/", "/Codex.app/", "Codex Computer Use.app/")
+
+    def native(self, name: str, v: dict) -> bool:
+        cmd = str(v.get("command") or "")
+        return (name in self.NATIVE_NAMES or any(x in cmd for x in self.NATIVE_PATHS)
+                or (cmd.startswith("./") and str(v.get("cwd") or "") in ("", ".")))
+
+    def to_spec(self, v, name: str = ""):
+        if isinstance(v, dict) and self.native(name, v):
+            return None, "managed by the Codex app (per-session native server)"
         spec, why = super().to_spec(v)
         if spec is not None and v.get("env_vars"):
             spec["passEnv"] = list(v["env_vars"])  # copied from the environment, as Codex does

@@ -198,7 +198,7 @@ def cmd_clients(rest) -> None:
         try:
             for n, e in c.entries(c.read() or "").items():
                 spec, why = (None, "inline, or its tables are spread over the file: keep them together under [mcp_servers.NAME]") if (
-                    c.fmt == "toml" and e.start is None) else c.to_spec(e.value)
+                    c.fmt == "toml" and e.start is None) else c.to_spec(e.value, e.name)
                 st = "siesta" if C.is_shim(e.value) else ("ready" if spec else "stays")
                 row["servers"].append({"name": n, "state": st, "key": keys.get((c.id, n)), "why": why})
         except (ValueError, C.Unsupported) as e:
@@ -241,7 +241,8 @@ def cmd_import(rest) -> None:
     if not names and not everything:
         sys.exit(f"name the servers to move (`{NAME} clients` lists them), or pass --all")
     chosen = [C.get(x) for x in opts["--client"]] or [c for c in C.CLIENTS if os.path.exists(c.path())]
-    ensure_home()
+    if not dry:
+        ensure_home()  # a dry run writes nothing, not even an empty home
     servers = load_servers(include_disabled=True)
     plan = []  # (client, entry, spec)
     for c in chosen:
@@ -265,7 +266,7 @@ def cmd_import(rest) -> None:
                 print(f"{c.label}: skip {n}: written inline, or its tables are spread over the file; keep [mcp_servers.{n}] and its sub-tables together first")
                 continue
             try:
-                spec, why = c.to_spec(e.value)
+                spec, why = c.to_spec(e.value, e.name)
             except C.Unsupported as x:
                 spec, why = None, str(x)
             if spec is None:

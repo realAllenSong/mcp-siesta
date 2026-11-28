@@ -326,3 +326,26 @@ def test_codex_subtable_elsewhere_is_left_alone(env):
     open(p, "w").write(text)
     r = env.cli("import", "a", "--client", "codex")
     assert "skip a" in r.stdout and open(p).read() == text
+
+
+def test_codex_app_native_servers_stay(env):
+    """node_repl and computer use are wired per session by the Codex app (per-session pipes in env_vars, commands in
+    or relative to its bundle): sharing one copy would cross sessions, so import leaves them alone."""
+    p = os.path.join(env.home, ".codex", "config.toml")
+    os.makedirs(os.path.dirname(p))
+    text = ('[mcp_servers.node_repl]\ncommand = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl"\n'
+            'env_vars = ["BROWSER_USE_ACCESS_PIPE_PATH"]\n\n'
+            '[mcp_servers.computer-use]\ncommand = "./Codex Computer Use.app/Contents/MacOS/Client"\nargs = ["mcp"]\ncwd = "."\n\n'
+            f'[mcp_servers.a]\ncommand = {J(PY)}\nargs = [{J(str(FAKE))}, "a", "5", "0.1"]\n')
+    open(p, "w").write(text)
+    r = env.cli("import", "--all", "--client", "codex", "--dry-run")
+    assert "Would move 1 entry (1 server)" in r.stdout, r.stdout + r.stderr
+    assert "node_repl: managed by the Codex app" in r.stdout and "computer-use: managed by the Codex app" in r.stdout
+
+
+def test_dry_run_creates_no_home(env):
+    import shutil
+    shutil.rmtree(env.rt, ignore_errors=True)
+    path, before = write_fixture(env, "claude-code")
+    env.cli("import", "--all", "--dry-run")
+    assert not os.path.exists(env.rt), "a dry run must not create the runtime folder"
