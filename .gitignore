@@ -7,3 +7,4 @@ dist/
 .pytest_cache/
 /promo/out/
 *.mcp-siesta-tmp
+uv.lock

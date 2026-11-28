@@ -12,7 +12,7 @@ brew tap-new --no-git "$tap" >/dev/null
 dir="$(brew --repository)/Library/Taps/mcpsiesta-local/homebrew-test/Formula"
 sed -e "s|^  url .*|  url \"file://$work/mcp-siesta-0.1.0.tar.gz\"|" -e "s|REPLACE_WITH_SHA256_OF_THE_RELEASE_TARBALL|$sha|" \
   "$repo/packaging/homebrew/mcp-siesta.rb" > "$dir/mcp-siesta.rb"
-HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_FROM_API=1 brew install --build-from-source "$tap/mcp-siesta"
+HOMEBREW_NO_AUTO_UPDATE=1 brew install --build-from-source "$tap/mcp-siesta"
 HOMEBREW_NO_AUTO_UPDATE=1 brew test "$tap/mcp-siesta"
 "$(brew --prefix)/bin/mcp-siesta" version
 echo "local Homebrew install and test: OK"
