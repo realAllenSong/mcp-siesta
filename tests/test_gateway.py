@@ -199,3 +199,16 @@ def test_unknown_server_and_bad_command(env):
     d = env.session("nosuch")
     r = d.handshake()
     assert "no server named nosuch" in r["error"]["message"]
+
+
+def test_piped_stdin_gets_its_answers(env):
+    """`printf requests | mcp-siesta-shim NAME`: stdin ends at once, the answers still come back."""
+    import subprocess
+    env.servers(fake={})
+    reqs = "".join(json.dumps(m) + "\n" for m in [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": INIT},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "echo", "arguments": {"text": "piped"}}}])
+    out = subprocess.run([env.shim, "fake"], input=reqs, capture_output=True, text=True, env=env.env, timeout=30).stdout
+    got = {m["id"]: m for m in map(json.loads, out.splitlines())}
+    assert got[1]["result"]["serverInfo"]["name"] == "fake"
+    assert got[2]["result"]["content"][0]["text"] == "piped"

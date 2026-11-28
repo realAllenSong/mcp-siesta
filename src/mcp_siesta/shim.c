@@ -351,9 +351,23 @@ int main(int argc, char **argv) {
     if (fds[0].revents & (POLLIN | POLLHUP | POLLERR)) {
       ssize_t r = read(0, chunk, sizeof chunk);
       if (r < 0 && errno == EINTR) continue;
-      if (r <= 0) {  // the client closed us: forward what is complete and leave
+      if (r <= 0) {  // the client closed us: forward what is complete, wait up to 5 s for answers due, leave
         size_t c = complete(&in);
-        if (c) write_all(sock, in.p, c);
+        if (c && write_all(sock, in.p, c) == 0) track_sent(in.p, c);
+        time_t until = time(NULL) + 5;
+        while (npend && time(NULL) < until) {
+          struct pollfd pf = {sock, POLLIN, 0};
+          if (poll(&pf, 1, 200) <= 0) continue;
+          ssize_t n = read(sock, chunk, sizeof chunk);
+          if (n <= 0) break;
+          buf_add(&out, chunk, (size_t)n);
+          size_t oc = complete(&out);
+          if (oc) {
+            track_answered(out.p, oc);
+            if (write_all(1, out.p, oc) < 0) break;
+            buf_take(&out, oc);
+          }
+        }
         close(sock);
         return 0;
       }
