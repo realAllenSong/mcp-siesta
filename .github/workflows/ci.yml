@@ -1,0 +1,41 @@
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.9" }
+          - { os: ubuntu-latest, python: "3.13" }
+          - { os: macos-latest, python: "3.13" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Shim compiles without warnings
+        run: cc -O2 -Wall -Wextra -Werror -o /tmp/shim src/mcp_siesta/shim.c
+      - name: Install (as a user would, from this checkout)
+        run: |
+          python -m pip install --upgrade pip pytest
+          python -m pip install .
+          mcp-siesta version
+          HOME=$(mktemp -d) mcp-siesta install
+      - name: Tests
+        run: python -m pytest -q
+      - name: Stability eval
+        run: python evals/stability.py --sessions 8 --servers 4 --calls 20 --json stability.json
+      - name: Small head-to-head
+        run: python evals/headtohead.py --profile synthetic --servers 4 --mb 20 --start-s 0.3 --sessions 1,4 --budget-gb 1 --json h2h.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evals-${{ matrix.os }}-${{ matrix.python }}
+          path: "*.json"

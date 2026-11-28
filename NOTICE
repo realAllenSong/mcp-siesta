@@ -1,0 +1,23 @@
+mcp-siesta
+Copyright (c) 2026 Zhiyuan Song
+Licensed under the MIT License (see LICENSE).
+
+Design credit
+-------------
+The design of mcp-siesta follows mcp-ondemand by elis132 (https://github.com/elis132/mcp-ondemand),
+MIT licensed: one shared daemon that answers the MCP handshake and lists from a cache, starts a server on
+its first real request, shares it between sessions (or keeps one per session for stateful servers), and
+stops its whole process tree when it goes idle. mcp-siesta is an independent implementation (Python
+standard library and C, no code copied); it differs by keeping every server as its own client config
+entry (original tool names and permission rules) behind a ~1 MB C shim, and by supporting several
+harnesses with one daemon.
+
+mcp-ondemand is distributed under the MIT License:
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+  associated documentation files (the "Software"), to deal in the Software without restriction,
+  including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
+  and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
+  subject to the following conditions: The above copyright notice and this permission notice shall be
+  included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS",
+  WITHOUT WARRANTY OF ANY KIND.
