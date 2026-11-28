@@ -1,0 +1,83 @@
+{
+ "date": "2026-11-28",
+ "platform": "darwin",
+ "clients": {
+  "claude-code": {
+   "level": "connect",
+   "ok": true,
+   "evidence": "Checking MCP server health\u2026\n\nfake: /tmp/msebrnqv3vq/.mcp-siesta/bin/mcp-siesta-shim fake - \u2714 Connected"
+  },
+  "codex": {
+   "level": "tool-call",
+   "ok": true,
+   "evidence": "tools listed: ['bump', 'echo', 'getenv', 'progress', 'sleep', 'whoami']; call echo -> 'hi codex'"
+  },
+  "gemini": {
+   "level": "connect",
+   "ok": true,
+   "evidence": "Configured MCP servers:\n\n\u2713 fake: /tmp/msebrnqv3vq/.mcp-siesta/bin/mcp-siesta-shim fake (stdio) - Connected"
+  },
+  "cursor": {
+   "level": "list-tools",
+   "ok": true,
+   "evidence": "Tools for fake (6):\n- bump ()\n- echo (text)\n- getenv (var)\n- progress (steps)\n- sleep (seconds)\n- whoami ()"
+  },
+  "pi": {
+   "level": "tool-call",
+   "ok": true,
+   "evidence": "{\"list\": [\"mcp-siesta tools (6):\\nfake: echo, bump, sleep, progress, whoami, getenv\"], \"call\": [\"hi pi\"]}"
+  },
+  "claude-desktop": {
+   "level": "config",
+   "ok": true,
+   "evidence": "entry {'command': '/tmp/msebrnqv3vq/.mcp-siesta/bin/mcp-siesta-shim', 'args': ['fake']}; initialize + echo through it -> 'hi desktop'"
+  }
+ },
+ "import": {
+  "ok": true,
+  "output": "move Claude Code: fake -> fake  /usr/bin/python3 /Users/songallen/Desktop/mcp-siesta/evals/fake_server.py fake 5 0.1\nmove Claude Desktop: fake -> fake  /usr/bin/python3 /Users/songallen/Desktop/mcp-siesta/evals/fake_server.py fake 5 0.1\nmove Codex CLI: fake -> fake  /usr/bin/python3 /Users/songallen/Desktop/mcp-siesta/evals/fake_server.py fake 5 0.1\nmove Cursor: fake -> fake  /usr/bin/python3 /Users/songallen/Desktop/mcp-siesta/evals/fake_server.py fake 5 0.1\nmove Gemini CLI: fake -> fake  /usr/bin/python3 /Users/songallen/Desktop/mcp-siesta/evals/fake_server.py fake 5 0.1\nbackup: /tmp/msebrnqv3vq/.mcp-siesta/backups/20261128-120731-398641/claude-code/.claude.json\nbackup: /tmp/msebrnqv3vq/.mcp-siesta/backups/20261128-120731-398641/claude-desktop/claude_desktop_config.json\nbackup: /tmp/msebrnqv3vq/.mcp-siesta/backups/20261128-120731-398641/codex/config.toml\nbackup: /tmp/msebrnqv3vq/.mcp-siesta/backups/20261128-120731-398641/cursor/mcp.json\nbackup: /tmp/msebrnqv3vq/.mcp-siesta/backups/20261128-120731-398641/gemini/settings.json\nfake: 6 tools, started in 0.2s\nClaude Code: 1 server(s) now go through mcp-siesta: fake\nClaude Desktop: 1 server(s) now go through mcp-siesta: fake\nCodex CLI: 1 server(s) now go through mcp-siesta: fake\nCursor: 1 server(s) now go through mcp-siesta: fake\nGemini CLI: 1 server(s) now go through mcp-siesta: fake\ndone. New sessions use it; open sessions keep their own servers until restarted."
+ },
+ "mixed_clients": {
+  "daemon_pid": 67952,
+  "clients_connected": {
+   "pi": 1,
+   "codex": 1
+  },
+  "server_copies_running": 1,
+  "codex_bump": 1,
+  "pi_bump": 2,
+  "ok": true
+ },
+ "restore": {
+  ".claude.json": {
+   "file_identical": false,
+   "client_rewrote_file": true,
+   "entry_identical": true,
+   "ok": true
+  },
+  "Library/Application Support/Claude/claude_desktop_config.json": {
+   "file_identical": true,
+   "client_rewrote_file": false,
+   "entry_identical": true,
+   "ok": true
+  },
+  ".codex/config.toml": {
+   "file_identical": true,
+   "client_rewrote_file": false,
+   "entry_identical": true,
+   "ok": true
+  },
+  ".cursor/mcp.json": {
+   "file_identical": true,
+   "client_rewrote_file": false,
+   "entry_identical": true,
+   "ok": true
+  },
+  ".gemini/settings.json": {
+   "file_identical": true,
+   "client_rewrote_file": false,
+   "entry_identical": true,
+   "ok": true
+  }
+ }
+}
