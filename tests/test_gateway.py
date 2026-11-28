@@ -78,11 +78,11 @@ def test_idle_stop_and_restart(env):
     c = env.session("fake")
     c.handshake()
     assert c.tool("echo", text="a") == "a"
-    pid = env.running("fake")[0]["pid"]
+    pid = json.loads(c.tool("whoami"))["pid"]
     assert until(lambda: not alive(pid), 6)
     assert env.running("fake") == []
     assert c.tool("echo", text="b") == "b"  # the same open session starts it again
-    assert env.running("fake")[0]["pid"] != pid
+    assert json.loads(c.tool("whoami"))["pid"] != pid
 
 
 def test_shared_vs_per_session(env):
@@ -212,3 +212,21 @@ def test_piped_stdin_gets_its_answers(env):
     got = {m["id"]: m for m in map(json.loads, out.splitlines())}
     assert got[1]["result"]["serverInfo"]["name"] == "fake"
     assert got[2]["result"]["content"][0]["text"] == "piped"
+
+
+def test_ids_written_differently_still_match(env):
+    """The daemon re-encodes ids ("\\u00e9" comes back as "é", 1e2 as 100.0); the shim still pairs each answer with
+    its request, so it does not wait for answers it already passed on when its input ends."""
+    import subprocess
+    env.servers(fake={})
+    c = env.session("fake")
+    c.handshake()  # build the cache first
+    c.close()
+    raw = ('{"jsonrpc":"2.0","id":"\\u00e9x","method":"ping"}\n'
+           '{"jsonrpc":"2.0","id":1e2,"method":"tools/list","params":{}}\n')
+    t = time.time()
+    out = subprocess.run([env.shim, "fake"], input=raw, capture_output=True, text=True, env=env.env, timeout=30).stdout
+    took = time.time() - t
+    ids = [json.loads(line)["id"] for line in out.splitlines()]
+    assert "éx" in ids and 100 in ids
+    assert took < 3, took  # would be 5 s if the answers were not matched

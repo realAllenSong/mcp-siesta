@@ -105,7 +105,7 @@ GEMINI = """{
     "fake": {
       "command": %(py)s,
       "args": [%(fake)s, "fake", "5", "0.1"],
-      "env": {"GREETING": "$GREETING_SRC"},
+      "env": {"GREETING": "$GREETING_SRC", "PW": "abc$def", "UNSET": "${NOT_SET_ANYWHERE}"},
       "timeout": 30000,
       "trust": false
     }
@@ -115,14 +115,16 @@ GEMINI = """{
 }
 """
 
-CASES = {
-    "claude-code": (".claude.json", CLAUDE_CODE, {"GREETING": "${GREETING_SRC:-héllo}"}, "from-env"),
+CASES = {  # config file, fixture, env and vars mode kept in servers.json, what the server then sees as GREETING
+    "claude-code": (".claude.json", CLAUDE_CODE, {"GREETING": "${GREETING_SRC:-héllo}"}, None, "from-env"),
     "claude-desktop": ("Library/Application Support/Claude/claude_desktop_config.json" if sys.platform == "darwin"
                        else ".config/Claude/claude_desktop_config.json", CLAUDE_DESKTOP,
-                       {"GREETING": "literal $${not a var}"}, "literal ${not a var}"),
-    "codex": (".codex/config.toml", CODEX, {"GREETING": "héllo", "PASS_ME": "${PASS_ME:-}"}, "héllo"),
-    "cursor": (".cursor/mcp.json", CURSOR, {"GREETING": "${GREETING_SRC:-}", "WHERE": "${HOME}/x"}, "from-env"),
-    "gemini": (".gemini/settings.json", GEMINI, {"GREETING": "${GREETING_SRC:-}"}, "from-env"),
+                       {"GREETING": "literal ${not a var}"}, "none", "literal ${not a var}"),
+    "codex": (".codex/config.toml", CODEX, {"GREETING": "héllo"}, None, "héllo"),
+    "cursor": (".cursor/mcp.json", CURSOR, {"GREETING": "${env:GREETING_SRC}", "WHERE": "${userHome}/x"}, "cursor",
+               "from-env"),
+    "gemini": (".gemini/settings.json", GEMINI, {"GREETING": "$GREETING_SRC", "PW": "abc$def",
+                                                 "UNSET": "${NOT_SET_ANYWHERE}"}, "gemini", "from-env"),
 }
 
 
@@ -169,15 +171,22 @@ def test_import_restore_roundtrip(env, cid):
         assert jsonspan.parse(after).value["projects"] == jsonspan.parse(before).value["projects"]
     spec = json.load(open(os.path.join(env.rt, "servers.json")))["fake"]
     assert spec["command"] == PY and spec["args"] == [str(FAKE), "fake", "5", "0.1"]
-    assert spec["env"] == CASES[cid][2]
+    assert spec["env"] == CASES[cid][2] and spec.get("vars") == CASES[cid][3]
+    if cid == "codex":
+        assert spec["passEnv"] == ["PASS_ME"]
     # the server works through the shim, with its environment
-    env.env["GREETING_SRC"] = "from-env"
+    env.env["GREETING_SRC"], env.env["PASS_ME"] = "from-env", "passed"
     c = env.session("fake")
     assert c.handshake()["result"]["serverInfo"]["name"] == "fake"
     assert c.tool("echo", text="hi") == "hi"
-    assert c.tool("getenv", var="GREETING") == CASES[cid][3]
+    assert c.tool("getenv", var="GREETING") == CASES[cid][4]
+    if cid == "codex":
+        assert c.tool("getenv", var="PASS_ME") == "passed"  # env_vars come from the environment
     if cid == "cursor":
         assert c.tool("getenv", var="WHERE") == env.home + "/x"
+    if cid == "gemini":  # as Gemini CLI does: an unset variable stays as written
+        assert c.tool("getenv", var="PW") == "abc$def"
+        assert c.tool("getenv", var="UNSET") == "${NOT_SET_ANYWHERE}"
     c.close()
     # restore: exactly the original bytes
     r = env.cli("restore", "--client", cid)
@@ -296,3 +305,24 @@ def test_migrate_from_mcp_lazy(env):
     c.close()
     env.cli("restore")
     assert json.load(open(path))["mcpServers"]["fake"] == orig
+
+
+def test_crlf_file_roundtrip(env):
+    path, before = write_fixture(env, "claude-desktop")
+    crlf = before.replace("\n", "\r\n")
+    open(path, "w", newline="").write(crlf)
+    env.cli("import", "fake", "--client", "claude-desktop")
+    after = open(path, newline="").read()
+    assert "\r\n" in after and "\n" not in after.replace("\r\n", "")  # still CRLF everywhere
+    env.cli("restore", "--client", "claude-desktop")
+    assert open(path, newline="").read() == crlf
+
+
+def test_codex_subtable_elsewhere_is_left_alone(env):
+    p = os.path.join(env.home, ".codex", "config.toml")
+    os.makedirs(os.path.dirname(p))
+    text = (f'[mcp_servers.a]\ncommand = {J(PY)}\nargs = [{J(str(FAKE))}, "a", "5", "0.1"]\n\n'
+            '[profiles.p]\nmodel = "x"\n\n[mcp_servers.a.tools.search]\napproval_mode = "approve"\n')
+    open(p, "w").write(text)
+    r = env.cli("import", "a", "--client", "codex")
+    assert "skip a" in r.stdout and open(p).read() == text

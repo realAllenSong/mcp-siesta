@@ -9,7 +9,7 @@ import re
 
 BARE = re.compile(r"[A-Za-z0-9_-]+")
 NUM = re.compile(r"[+-]?(?:0x[0-9A-Fa-f_]+|0o[0-7_]+|0b[01_]+|inf|nan|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d[\d_]*)?)")
-DATE = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?|\d{2}:\d{2}:\d{2}(?:\.\d+)?")
+DATE = re.compile(r"(?i)\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?|\d{2}:\d{2}:\d{2}(?:\.\d+)?")
 ESC = {"b": "\b", "t": "\t", "n": "\n", "f": "\f", "r": "\r", '"': '"', "\\": "\\", "e": "\x1b"}
 
 
@@ -19,9 +19,10 @@ class TOMLError(ValueError):
 
 class Parser:
     def __init__(self, text: str):
-        self.t, self.i = text, 0
+        self.t, self.i = text, 1 if text.startswith("\ufeff") else 0
         self.data: dict = {}
         self.headers = []  # (line start, line end incl. newline, path, is_array)
+        self.defined = set()  # tables given a [header], to refuse a second one (invalid TOML)
 
     def err(self, msg):
         line = self.t.count("\n", 0, self.i) + 1
@@ -192,7 +193,7 @@ class Parser:
         if t.startswith("{", i):
             self.i += 1
             tbl: dict = {}
-            self.ws()
+            self.ws_nl()  # TOML 1.1: newlines, comments and a trailing comma inside inline tables
             if self.t.startswith("}", self.i):
                 self.i += 1
                 return tbl
@@ -203,9 +204,13 @@ class Parser:
                     self.err("expected '='")
                 self.i += 1
                 self.assign(tbl, k, self.value())
-                self.ws()
+                self.ws_nl()
                 if self.t.startswith(",", self.i):
                     self.i += 1
+                    self.ws_nl()
+                    if self.t.startswith("}", self.i):
+                        self.i += 1
+                        return tbl
                 elif self.t.startswith("}", self.i):
                     self.i += 1
                     return tbl
@@ -272,6 +277,10 @@ class Parser:
                     self.err(f"expected '{close}'")
                 self.i += len(close)
                 self.eol()
+                if not array:
+                    if tuple(path) in self.defined:
+                        self.err(f"table [{'.'.join(path)}] defined twice")
+                    self.defined.add(tuple(path))
                 self.headers.append((start, self.i, path, array))
                 cur = self.table(path, array)
             else:

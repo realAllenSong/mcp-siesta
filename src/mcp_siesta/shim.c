@@ -63,6 +63,20 @@ static int write_all(int fd, const char *p, size_t n) {
   return 0;
 }
 
+// Bytes written before an error (n when all of them were).
+static size_t write_upto(int fd, const char *p, size_t n) {
+  size_t done = 0;
+  while (done < n) {
+    ssize_t w = write(fd, p + done, n - done);
+    if (w < 0) {
+      if (errno == EINTR) continue;
+      break;
+    }
+    done += (size_t)w;
+  }
+  return done;
+}
+
 // Length up to and including the last newline, 0 if there is no complete line yet.
 static size_t complete(const buf_t *b) {
   for (size_t i = b->len; i > 0; i--)
@@ -185,6 +199,69 @@ static void track_sent(const char *p, size_t n) {  // n bytes of whole lines jus
   }
 }
 
+// JSON string body (between the quotes) decoded into out, \uXXXX (surrogate pairs too) as UTF-8.
+static void unescape(const char *p, size_t n, buf_t *out) {
+  for (size_t i = 0; i < n; i++) {
+    char c = p[i];
+    if (c != '\\' || i + 1 >= n) {
+      buf_add(out, &c, 1);
+      continue;
+    }
+    c = p[++i];
+    const char *simple = strchr("\"\\/bfnrt", c);
+    if (simple && c) {
+      static const char map[] = "\"\\/\b\f\n\r\t";
+      buf_add(out, &map[simple - "\"\\/bfnrt"], 1);
+      continue;
+    }
+    if (c != 'u' || i + 4 >= n) continue;
+    char hex[5] = {p[i + 1], p[i + 2], p[i + 3], p[i + 4], 0};
+    unsigned long cp = strtoul(hex, NULL, 16);
+    i += 4;
+    if (cp >= 0xD800 && cp < 0xDC00 && i + 6 < n && p[i + 1] == '\\' && p[i + 2] == 'u') {
+      char lo[5] = {p[i + 3], p[i + 4], p[i + 5], p[i + 6], 0};
+      unsigned long l = strtoul(lo, NULL, 16);
+      if (l >= 0xDC00 && l < 0xE000) {
+        cp = 0x10000 + ((cp - 0xD800) << 10) + (l - 0xDC00);
+        i += 6;
+      }
+    }
+    char u[4];
+    size_t k;
+    if (cp < 0x80) { u[0] = (char)cp; k = 1; }
+    else if (cp < 0x800) { u[0] = (char)(0xC0 | (cp >> 6)); u[1] = (char)(0x80 | (cp & 0x3F)); k = 2; }
+    else if (cp < 0x10000) { u[0] = (char)(0xE0 | (cp >> 12)); u[1] = (char)(0x80 | ((cp >> 6) & 0x3F)); u[2] = (char)(0x80 | (cp & 0x3F)); k = 3; }
+    else { u[0] = (char)(0xF0 | (cp >> 18)); u[1] = (char)(0x80 | ((cp >> 12) & 0x3F)); u[2] = (char)(0x80 | ((cp >> 6) & 0x3F)); u[3] = (char)(0x80 | (cp & 0x3F)); k = 4; }
+    buf_add(out, u, k);
+  }
+}
+
+// The daemon decodes an id and writes it back re-encoded, so "\u00e9" may come back as "é" and 1e2 as 100.0:
+// compare ids by value.
+static int id_eq(const char *a, size_t an, const char *b, size_t bn) {
+  if (an == bn && memcmp(a, b, an) == 0) return 1;
+  if (an >= 2 && bn >= 2 && a[0] == '"' && b[0] == '"') {
+    buf_t x = {0}, y = {0};
+    unescape(a + 1, an - 2, &x);
+    unescape(b + 1, bn - 2, &y);
+    int r = x.len == y.len && (x.len == 0 || memcmp(x.p, y.p, x.len) == 0);
+    free(x.p);
+    free(y.p);
+    return r;
+  }
+  if (an && bn && a[0] != '"' && b[0] != '"' && an < 64 && bn < 64) {
+    char sa[64], sb[64];
+    memcpy(sa, a, an);
+    sa[an] = 0;
+    memcpy(sb, b, bn);
+    sb[bn] = 0;
+    char *ea, *eb;
+    double da = strtod(sa, &ea), db = strtod(sb, &eb);
+    return ea != sa && eb != sb && da == db;
+  }
+  return 0;
+}
+
 static void track_answered(const char *p, size_t n) {  // whole lines just passed to the client
   for (const char *e = p + n; p < e;) {
     const char *nl = memchr(p, '\n', (size_t)(e - p));
@@ -193,7 +270,7 @@ static void track_answered(const char *p, size_t n) {  // whole lines just passe
     size_t mn, idn;
     if (!member(p, ln, "method", &m, &mn) && member(p, ln, "id", &id, &idn))
       for (size_t i = 0; i < npend; i++)
-        if (pend[i].idn == idn && memcmp(pend[i].id, id, idn) == 0) {
+        if (id_eq(pend[i].id, pend[i].idn, id, idn)) {
           free(pend[i].id);
           free(pend[i].line);
           pend[i] = pend[--npend];
@@ -237,6 +314,25 @@ static void set_sock_path(void) {
   uint64_t x = 0xcbf29ce484222325ULL;
   for (const unsigned char *p = (const unsigned char *)home; *p; p++) x = (x ^ *p) * 0x100000001b3ULL;
   snprintf(sock_path, sizeof sock_path, "/tmp/" APP_NAME "-%d/%016llx.sock", (int)getuid(), (unsigned long long)x);
+}
+
+// Send the complete lines waiting in `in`. Lines the daemon received whole are tracked as in flight and dropped from
+// `in`; a line cut short by an error stays (the daemon ignores half a line) and goes again, whole, after reconnecting.
+// So a tool call is never sent twice: it either reached the daemon (and is answered, or told to retry) or it did not.
+static int send_lines(int sock, buf_t *in) {
+  size_t c = complete(in);
+  if (!c) return 0;
+  size_t w = write_upto(sock, in->p, c), sent = 0;
+  for (size_t i = w; i > 0; i--)
+    if (in->p[i - 1] == '\n') {
+      sent = i;
+      break;
+    }
+  if (sent) {
+    track_sent(in->p, sent);
+    buf_take(in, sent);
+  }
+  return w == c ? 0 : -1;
 }
 
 static int connect_sock(void) {
@@ -352,8 +448,7 @@ int main(int argc, char **argv) {
       ssize_t r = read(0, chunk, sizeof chunk);
       if (r < 0 && errno == EINTR) continue;
       if (r <= 0) {  // the client closed us: forward what is complete, wait up to 5 s for answers due, leave
-        size_t c = complete(&in);
-        if (c && write_all(sock, in.p, c) == 0) track_sent(in.p, c);
+        send_lines(sock, &in);
         time_t until = time(NULL) + 5;
         while (npend && time(NULL) < until) {
           struct pollfd pf = {sock, POLLIN, 0};
@@ -372,12 +467,7 @@ int main(int argc, char **argv) {
         return 0;
       }
       buf_add(&in, chunk, (size_t)r);
-      size_t c = complete(&in);
-      if (c && write_all(sock, in.p, c) == 0) {
-        track_sent(in.p, c);
-        buf_take(&in, c);
-      }
-      // A failed write keeps the lines in `in`; they are sent again after reconnecting.
+      send_lines(sock, &in);  // on a failed write the lines not received stay in `in` for after reconnecting
     }
     if (fds[1].revents & (POLLIN | POLLHUP | POLLERR)) {
       ssize_t r = read(sock, chunk, sizeof chunk);
@@ -411,11 +501,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, APP_NAME ": lost the daemon and could not restart it: %s (see %s/daemon.log)\n", why_failed, home);
         return 1;
       }
-      size_t c = complete(&in);
-      if (c && write_all(sock, in.p, c) == 0) {
-        track_sent(in.p, c);
-        buf_take(&in, c);
-      }
+      send_lines(sock, &in);
     }
   }
 }

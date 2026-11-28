@@ -18,6 +18,14 @@ from . import jsonspan, tomlspan
 LAUNCH = ("command", "args", "env", "cwd", "envFile")
 
 
+def newline_of(text: str) -> str:
+    return "\r\n" if text and "\r\n" in text else "\n"
+
+
+def with_newlines(raw: str, nl: str) -> str:
+    return raw.replace("\r\n", "\n").replace("\n", nl) if nl != "\n" else raw
+
+
 class Entry:
     def __init__(self, name, value, start, end, raw):
         self.name, self.value, self.start, self.end, self.raw = name, value, start, end, raw
@@ -32,17 +40,6 @@ def is_shim(value: dict, key: str | None = None) -> bool:
     if os.path.basename(str(cmd)) != SHIM:
         return False
     return key is None or list(value.get("args") or []) == [key]
-
-
-def escape_literal(v):
-    """For clients that do not expand variables: keep a literal ${ literal in mcp-siesta's own syntax."""
-    if isinstance(v, str):
-        return v.replace("${", "$${")
-    if isinstance(v, list):
-        return [escape_literal(x) for x in v]
-    if isinstance(v, dict):
-        return {k: escape_literal(x) for k, x in v.items()}
-    return v
 
 
 def map_strings(v, fn):
@@ -89,7 +86,7 @@ class Client:
     fmt = "json"
     binaries: tuple = ()
     app_paths: tuple = ()
-    expands = "none"  # how the client itself expands variables in an entry
+    vars = "none"  # how the client itself expands variables in an entry (see core.expand)
     locks = False
 
     def path(self) -> str:
@@ -101,7 +98,7 @@ class Client:
 
     def read(self):
         try:
-            with open(self.path(), encoding="utf-8") as f:
+            with open(self.path(), encoding="utf-8", newline="") as f:  # keep CRLF as it is
                 return f.read()
         except FileNotFoundError:
             return None
@@ -116,11 +113,19 @@ class Client:
             if cur != expect:
                 raise RuntimeError(f"{self.path()} changed while {NAME} was editing it; run the command again")
             mode = os.stat(path).st_mode & 0o7777 if os.path.exists(path) else 0o600
-            tmp = f"{path}.{NAME}-tmp"
-            with open(tmp, "w", encoding="utf-8", newline="") as f:
-                f.write(text)
-            os.chmod(tmp, mode)
-            os.replace(tmp, path)
+            tmp = f"{path}.{NAME}-{os.getpid()}-{os.urandom(4).hex()}.tmp"
+            fd = os.open(tmp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, mode)  # never readable by others, not even briefly
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+                    f.write(text)
+                os.chmod(tmp, mode)
+                os.replace(tmp, path)
+            except BaseException:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                raise
 
     # ---- format-specific
     def entries(self, text: str) -> dict:
@@ -140,12 +145,9 @@ class Client:
         return bool(v.get("url") or v.get("httpUrl") or v.get("serverUrl")
                     or (v.get("type") or "stdio") not in ("stdio",) or not v.get("command"))
 
-    def normalize(self, v):
-        """The client's variable syntax in mcp-siesta's: ${VAR}, ${VAR:-fallback}, ${cwd}, $${ for a literal."""
-        return escape_literal(v)
-
     def to_spec(self, v: dict):
-        """(launch spec, None) or (None, why it stays as it is)."""
+        """(launch spec, None) or (None, why it stays as it is). The entry's text is kept as written; the daemon
+        expands its variables by this client's rules (core.expand), so it means what it meant here."""
         if not isinstance(v, dict):
             return None, "not an object"
         if is_shim(v):
@@ -154,10 +156,11 @@ class Client:
             return None, "remote server (nothing runs locally)"
         if v.get("disabled") is True or v.get("enabled") is False:
             return None, "disabled in this client"
-        spec = {}
-        for k in LAUNCH:
-            if v.get(k) not in (None, "", [], {}):
-                spec[k] = self.normalize(v[k])
+        spec = {k: v[k] for k in LAUNCH if v.get(k) not in (None, "", [], {})}
+        found = []
+        map_strings(spec, lambda x: found.append("$" in x) or x)
+        if any(found) and self.vars != "claude":
+            spec["vars"] = self.vars
         return spec, None
 
     def client_only(self, v: dict) -> dict:
@@ -193,10 +196,12 @@ class JSONClient(Client):
 
     def render(self, text, e, value):
         ind = jsonspan.line_indent(text, e.start)
-        return jsonspan.render(value, ind, jsonspan.indent_unit(text))
+        return with_newlines(jsonspan.render(value, ind, jsonspan.indent_unit(text)), newline_of(text))
 
     def insert(self, text, name, raw):
         text = text or ""
+        if newline_of(text) == "\r\n":  # work in LF, give the file back its CRLF
+            return self.insert(text.replace("\r\n", "\n"), name, raw.replace("\r\n", "\n")).replace("\n", "\r\n")
         root, obj = self._obj(text)
         if obj is None:
             node, path = root, []
@@ -218,14 +223,11 @@ class JSONClient(Client):
 class ClaudeCode(JSONClient):
     id, label = "claude-code", "Claude Code"
     binaries = ("claude",)
-    expands = "claude"
+    vars = "claude"  # ${VAR} and ${VAR:-default}, as in mcp-siesta's own servers.json
     locks = True
 
     def path(self):
         return os.path.expanduser("~/.claude.json")
-
-    def normalize(self, v):
-        return v  # Claude Code expands ${VAR} and ${VAR:-default}, as mcp-siesta does
 
     def shim_value(self, v, shim, key):
         return {"type": "stdio", "command": shim, "args": [key], "env": {}, **self.client_only(v)}
@@ -250,16 +252,7 @@ class Cursor(JSONClient):
     def path(self):
         return os.path.expanduser("~/.cursor/mcp.json")
 
-    def normalize(self, v):
-        def fix(s: str) -> str:
-            if "${workspaceFolderBasename}" in s:
-                raise Unsupported("uses ${workspaceFolderBasename}")
-            s = s.replace("${", "\0")  # protect, then translate the variables Cursor knows
-            s = re.sub(r"\0env:([A-Za-z_][A-Za-z0-9_]*)\}", r"${\1:-}", s)  # unset: empty, as in Cursor
-            s = s.replace("\0userHome}", "${HOME}").replace("\0workspaceFolder}", "${cwd}")
-            s = s.replace("\0pathSeparator}", "/").replace("\0/}", "/")
-            return s.replace("\0", "$${")
-        return map_strings(v, fix)
+    vars = "cursor"
 
 
 class Gemini(JSONClient):
@@ -269,12 +262,7 @@ class Gemini(JSONClient):
     def path(self):
         return os.path.expanduser("~/.gemini/settings.json")
 
-    def normalize(self, v):
-        def fix(s: str) -> str:
-            # Gemini expands $VAR and ${VAR}; an unset one becomes empty
-            s = re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", r"${\1:-}", s)
-            return re.sub(r"\$([A-Za-z_][A-Za-z0-9_]*)", r"${\1:-}", s)
-        return map_strings(v, fix)
+    vars = "gemini"
 
     def remote(self, v):
         return bool(v.get("url") or v.get("httpUrl") or not v.get("command"))
@@ -293,13 +281,16 @@ class Codex(Client):
             return {}
         data = tomlspan.loads(text)
         blocks = tomlspan.server_blocks(text, self.TABLE)
+        hs = tomlspan.headers(text)
         out = {}
         for name, v in (data.get(self.TABLE) or {}).items():
-            if name in blocks:
-                s, e = blocks[name]
-                out[name] = Entry(name, v, s, e, text[s:e])
+            s, e = blocks.get(name, (None, None))
+            outside = s is None or any(p[:2] == [self.TABLE, name] and not (s <= hs_start < e)
+                                       for hs_start, _e, p, _a in hs)
+            if outside:  # defined inline, or its sub-tables are elsewhere in the file: left alone
+                out[name] = Entry(name, v, None, None, None)
             else:
-                out[name] = Entry(name, v, None, None, None)  # defined inline: left alone
+                out[name] = Entry(name, v, s, e, text[s:e])
         return out
 
     def remote(self, v):
@@ -308,9 +299,7 @@ class Codex(Client):
     def to_spec(self, v):
         spec, why = super().to_spec(v)
         if spec is not None and v.get("env_vars"):
-            spec.setdefault("env", {})
-            for var in v["env_vars"]:  # passed through from the environment, as Codex does
-                spec["env"].setdefault(var, "${%s:-}" % var)
+            spec["passEnv"] = list(v["env_vars"])  # copied from the environment, as Codex does
         return spec, why
 
     def client_only(self, v):
@@ -318,14 +307,16 @@ class Codex(Client):
 
     def render(self, text, e, value):
         header = e.raw.splitlines()[0] if e.raw else f"[{self.TABLE}.{tomlspan.key(e.name)}]"
-        return tomlspan.table_text(header, [self.TABLE, e.name], value).rstrip("\n") + (
+        out = tomlspan.table_text(header, [self.TABLE, e.name], value).rstrip("\n") + (
             "\n" if e.raw and e.raw.endswith("\n") else "")
+        return with_newlines(out, newline_of(text))
 
     def insert(self, text, name, raw):
         text = text or ""
+        nl = newline_of(text)
         if text and not text.endswith("\n"):
-            text += "\n"
-        return text + ("\n" if text.strip() else "") + raw + ("" if raw.endswith("\n") else "\n")
+            text += nl
+        return text + (nl if text.strip() else "") + raw + ("" if raw.endswith("\n") else nl)
 
 
 CLIENTS = [ClaudeCode(), ClaudeDesktop(), Codex(), Cursor(), Gemini()]
@@ -341,7 +332,24 @@ def get(cid: str) -> Client:
     return BY_ID[cid]
 
 
+def check_edit(client: Client, before: str, after: str, changed: dict) -> None:
+    """Refuse an edit unless the new file parses, the entries in `changed` (name -> expected value, None for "any")
+    say what they should, and every other entry is exactly as it was."""
+    try:
+        old, new = client.entries(before or ""), client.entries(after)
+    except ValueError as e:
+        raise RuntimeError(f"refusing to write {client.path()}: the edited file would not parse ({e})") from None
+    for n in set(old) | set(new):
+        if n in changed:
+            if n not in new or (changed[n] is not None and new[n].value != changed[n]):
+                raise RuntimeError(f"refusing to write {client.path()}: {n} did not come out as intended")
+        elif n not in old or n not in new or old[n].value != new[n].value:
+            raise RuntimeError(f"refusing to write {client.path()}: {n} would have changed")
+
+
 def uses_cwd(spec: dict) -> bool:
+    """Does the server need the session's folder (then it gets one copy per session)?"""
+    token = {"cursor": "${workspaceFolder", "gemini": None, "none": None}.get(spec.get("vars") or "claude", "${cwd}")
     found = []
-    map_strings(spec, lambda s: found.append("${cwd}" in s) or s)
+    map_strings({k: spec.get(k) for k in LAUNCH}, lambda x: found.append(bool(token) and token in x) or x)
     return any(found)

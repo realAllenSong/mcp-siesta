@@ -46,7 +46,7 @@ LINGER = int(os.environ.get(ENV_PREFIX + "_LINGER", "900"))  # the daemon leaves
 LIMIT = 256 * 1024 * 1024  # longest JSON-RPC line accepted
 BACKEND_PROTOCOL = "2025-06-18"
 OWN_FIELDS = ("idle", "perSession", "disabled", "startupTimeout")
-LAUNCH_FIELDS = ("command", "args", "env", "cwd", "envFile")
+LAUNCH_FIELDS = ("command", "args", "env", "cwd", "envFile", "passEnv", "vars")
 CACHED = ("server/discover",)  # answered from the cache like the lists
 LISTS = {"tools/list": "tools", "prompts/list": "prompts", "resources/list": "resources",
          "resources/templates/list": "resourceTemplates"}
@@ -142,28 +142,60 @@ def read_env_file(path: str) -> dict:
 
 
 VAR = re.compile(r"\$\$\{|\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
+GEMINI_VAR = re.compile(r"\$(?:(\w+)|\{([^}]+?)(?::-([^}]*))?\})")  # Gemini CLI's resolveEnvVarsInString
+CURSOR_VAR = re.compile(r"\$\{(env:([^}]+)|userHome|workspaceFolder|workspaceFolderBasename|pathSeparator|/)\}")
 
 
 def expand(spec: dict, cwd: str | None = None) -> dict:
-    """${VAR} and ${VAR:-fallback} from the environment, ${cwd} as the session's folder, $${ for a literal ${,
-    ~ in the command; an unset VAR is an error."""
-    def one(v):
-        if not isinstance(v, str):
-            return v
+    """A server's command line and environment with its variables filled in, by the rules of the client the entry
+    came from (spec["vars"]), so an entry means exactly what it meant in that client:
 
-        def sub(m):
-            if m.group(0) == "$${":
-                return "${"
-            name, fb = m.group(1), m.group(2)
-            if name == "cwd":
-                return cwd or os.path.expanduser("~")
-            if name in os.environ:
-                return os.environ[name]
-            if fb is not None:
-                return fb
-            raise RuntimeError(f"environment variable {name} is not set")
-        return VAR.sub(sub, v)
+      claude (default; also mcp-siesta's own)  ${VAR}, ${VAR:-fallback}; ${cwd} = the session's folder; $${ = ${;
+                                               an unset VAR without a fallback is an error
+      none   (Codex, Claude Desktop)           nothing is expanded
+      gemini                                   $VAR, ${VAR}, ${VAR:-fallback}; an unset one stays as written
+      cursor                                   ${env:VAR} (empty if unset), ${userHome}, ${workspaceFolder},
+                                               ${workspaceFolderBasename}, ${pathSeparator}, ${/}
+    `passEnv` names variables copied from the daemon's environment (Codex's env_vars). ~ in the command is expanded.
+    """
+    mode = spec.get("vars") or "claude"
+    here = cwd or os.path.expanduser("~")
+
+    def claude(m):
+        if m.group(0) == "$${":
+            return "${"
+        name, fb = m.group(1), m.group(2)
+        if name == "cwd":
+            return here
+        if name in os.environ:
+            return os.environ[name]
+        if fb is not None:
+            return fb
+        raise RuntimeError(f"environment variable {name} is not set")
+
+    def gemini(m):
+        name = m.group(1) or m.group(2) or ""
+        if name and name in os.environ:
+            return os.environ[name]
+        return m.group(3) if m.group(3) is not None else m.group(0)
+
+    def cursor(m):
+        if m.group(2) is not None:
+            return os.environ.get(m.group(2), "")
+        return {"userHome": os.path.expanduser("~"), "workspaceFolder": here,
+                "workspaceFolderBasename": os.path.basename(here.rstrip("/")), "pathSeparator": "/",
+                "/": "/"}[m.group(1)]
+
+    def one(v):
+        if not isinstance(v, str) or mode == "none":
+            return v
+        if mode == "gemini":
+            return GEMINI_VAR.sub(gemini, v)
+        if mode == "cursor":
+            return CURSOR_VAR.sub(cursor, v)
+        return VAR.sub(claude, v)
     env = read_env_file(one(spec["envFile"])) if spec.get("envFile") else {}
+    env.update({k: os.environ[k] for k in spec.get("passEnv") or [] if k in os.environ})
     env.update({k: one(v) for k, v in (spec.get("env") or {}).items()})
     return {**spec, "command": os.path.expanduser(one(spec["command"])),
             "args": [one(a) for a in spec.get("args") or []], "env": env,
@@ -186,7 +218,7 @@ def launch_spec(spec: dict) -> dict:
 def cache_key(spec: dict) -> str:
     # Env values are hashed, never written to the cache.
     raw = json.dumps([spec.get("command"), spec.get("args") or [], spec.get("env") or {}, spec.get("cwd") or "",
-                      spec.get("envFile") or ""])
+                      spec.get("envFile") or "", spec.get("passEnv") or [], spec.get("vars") or "claude"])
     return hashlib.sha256(raw.encode()).hexdigest()
 
 

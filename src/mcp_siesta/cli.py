@@ -197,7 +197,7 @@ def cmd_clients(rest) -> None:
                "detected": c.detected(), "servers": []}
         try:
             for n, e in c.entries(c.read() or "").items():
-                spec, why = (None, "defined inline; move it into its own [mcp_servers.NAME] table") if (
+                spec, why = (None, "inline, or its tables are spread over the file: keep them together under [mcp_servers.NAME]") if (
                     c.fmt == "toml" and e.start is None) else c.to_spec(e.value)
                 st = "siesta" if C.is_shim(e.value) else ("ready" if spec else "stays")
                 row["servers"].append({"name": n, "state": st, "key": keys.get((c.id, n)), "why": why})
@@ -262,7 +262,7 @@ def cmd_import(rest) -> None:
                     print(f"{c.label}: no server named {n}")
                 continue
             if c.fmt == "toml" and e.start is None:
-                print(f"{c.label}: skip {n}: defined inline; give it its own [mcp_servers.{n}] table first")
+                print(f"{c.label}: skip {n}: written inline, or its tables are spread over the file; keep [mcp_servers.{n}] and its sub-tables together first")
                 continue
             try:
                 spec, why = c.to_spec(e.value)
@@ -326,6 +326,8 @@ def cmd_import(rest) -> None:
             text = c.replace(text, e, raw)
             done.append({"client": cid, "path": c.path(), "name": n, "key": k, "orig_text": e.raw,
                          "shim_text": raw, "at": st})
+        C.check_edit(c, orig_text, text, {d["name"]: c.shim_value(c.entries(orig_text)[d["name"]].value, SHIM_PATH, d["key"])
+                                          for d in done})
         c.write(text, orig_text)
         records = [r for r in records if not (r["client"] == cid and r["name"] in {d["name"] for d in done})] + done
         save_imports(records)
@@ -352,6 +354,7 @@ def cmd_restore(rest) -> None:
     groups = {}
     for r in sel:
         groups.setdefault(r["client"], []).append(r)
+    done_clients = set()
     for cid, rs in groups.items():
         c = C.get(cid)
         b = backup_file(c, st)
@@ -360,6 +363,13 @@ def cmd_restore(rest) -> None:
         text = c.read()
         orig = text
         text = text or ""
+        try:
+            c.entries(text)
+        except ValueError as e:
+            print(f"{c.label}: cannot read {tilde(c.path())} ({e}); fix it, then run restore again")
+            keep.extend(rs)
+            done_clients.add(cid)
+            continue
         for r in rs:
             ents = c.entries(text)
             e = ents.get(r["name"])
@@ -373,7 +383,10 @@ def cmd_restore(rest) -> None:
                 print(f"{c.label}: {r['name']} changed since the import; left as it is (--force puts the original back)")
                 keep.append(r)
         if text != (orig or ""):
+            C.check_edit(c, orig, text, {r["name"]: None for r in rs})
             c.write(text, orig)
+        save_imports(keep + [r for g, rs2 in groups.items() if g not in done_clients and g != cid for r in rs2])
+        done_clients.add(cid)
     save_imports(keep)
     servers = load_servers(include_disabled=True)
     used = {r["key"] for r in keep}
@@ -441,6 +454,7 @@ def cmd_migrate_mcp_lazy(rest) -> None:
     failed = set(refresh(need)) if need else set()
     if failed:
         sys.exit(f"left everything unchanged: could not build the cache of {', '.join(sorted(failed))}")
+    C.check_edit(c, text, new_text, {r["name"]: None for r in records})
     c.write(new_text, text)
     save_imports([r for r in load_imports() if not (r["client"] == c.id and r["name"] in {x["name"] for x in records})]
                  + records)

@@ -111,3 +111,14 @@ def test_json_insert_member_keeps_style():
     out = jsonspan.insert_member(empty, jsonspan.parse(empty).get("mcpServers"), "n", value_text='{"command": "z"}')
     assert json.loads(out) == {"mcpServers": {"n": {"command": "z"}}}
     assert jsonspan.insert_member("", jsonspan.parse(""), "mcpServers", value={}) == '{\n  "mcpServers": {}\n}\n'
+
+
+def test_toml_edge_cases():
+    assert tomlspan.loads('﻿a = 1\n') == {"a": 1}
+    assert tomlspan.loads("d = 1979-05-27t07:32:00z\n") == {"d": "1979-05-27t07:32:00z"}
+    assert tomlspan.loads('t = {\n  a = 1, # c\n  b = 2,\n}\n') == {"t": {"a": 1, "b": 2}}
+    with pytest.raises(tomlspan.TOMLError):
+        tomlspan.loads("[a]\nx = 1\n[b]\n[a]\ny = 2\n")
+    crlf = '[mcp_servers.s]\r\ncommand = "x"\r\n\r\n[other]\r\nk = 1\r\n'
+    s, e = tomlspan.server_blocks(crlf)["s"]
+    assert crlf[s:e] == '[mcp_servers.s]\r\ncommand = "x"\r\n'
