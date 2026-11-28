@@ -26,7 +26,100 @@ mcp-siesta keeps each server's entry in your client's config (same name) but poi
 answers the handshake and the tool lists from a cache, starts the real server the first time a tool is actually
 called, shares that one copy with every session of every client, and puts it back to sleep when it has been idle.
 
-<!-- NUMBERS -->
+## What it saves
+
+Eight servers, measured on an M3 Max (36 GB). The stand-in servers weigh what the author's real ones do:
+chrome-devtools 207 MB and MobileBuildMCP 244 MB (both one copy per session, because they keep state), plus drawio
+142, thundertalk 85, rosetta-memory 60, startup-os 12, pencil 6 and asmo 2 MB (shared). Memory is the
+`phys_footprint` of every process the sessions cause.
+
+| Open sessions | 1 | 8 | 32 |
+| --- | ---: | ---: | ---: |
+| No gateway | 764 MB | 6.0 GB | 23.9 GB* |
+| mcp-siesta, idle (nothing called yet) | 28 MB | 86 MB | 282 MB |
+| mcp-siesta, every server called in every session | 792 MB | 3.9 GB | 14.7 GB* |
+
+<sub>* extrapolated from the measured 4 and 8 sessions (memory grows linearly), not run, to keep the Mac usable.</sub>
+
+<p align="center"><img src="docs/assets/memory-realistic.svg" width="900" alt="Memory against open sessions for four designs, idle and with every server used: mcp-siesta stays lowest in both" /></p>
+
+- **Idle sessions cost about 1 MB per server.** That is the shim. The daemon adds about 20 MB once.
+- **A new session's handshake takes 9.5 ms.** It is answered from the cache. Without a gateway it takes 717 ms, because
+  every server starts first.
+- **A server another session already started answers its first call in 1.3 ms.** One copy serves every session and
+  every client. With one proxy per session, each session waits 606 ms for its own copy. (Synthetic profile, 16
+  sessions.)
+- **The worst case still saves memory.** With every server called in every session, it saves about 35 % here. The two
+  per-session servers (451 MB per session) are what remain. With only shared servers it is 333 MB against 1.9 GB at 8
+  sessions (synthetic profile below).
+
+<details>
+<summary>All numbers: realistic profile (the 8 servers above)</summary>
+
+| Memory, idle, after the handshake | 1 session | 2 sessions | 4 sessions | 8 sessions | 16 sessions | 32 sessions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| no gateway | 764 MB | 1.5 GB | 3.0 GB | 6.0 GB | 11.9 GB* | 23.9 GB* |
+| proxy per server per session (ref.) | 53 MB | 109 MB | 207 MB | 425 MB | 844 MB | 1.6 GB |
+| mcp-ondemand-style (ref.) | 107 MB | 156 MB | 256 MB | 454 MB | 851 MB | 1.6 GB |
+| **mcp-siesta** | 28 MB | 33 MB | 52 MB | 86 MB | 150 MB | 282 MB |
+
+| Memory, every server called once per session | 1 session | 2 sessions | 4 sessions | 8 sessions | 16 sessions | 32 sessions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| no gateway | 764 MB | 1.5 GB | 3.0 GB | 6.0 GB | 11.9 GB* | 23.9 GB* |
+| proxy per server per session (ref.) | 821 MB | 1.6 GB | 3.2 GB | 6.4 GB | 12.8 GB* | 25.7 GB* |
+| mcp-ondemand-style (ref.) | 871 MB | 1.3 GB | 2.3 GB | 4.3 GB | 8.2 GB* | 16.0 GB* |
+| **mcp-siesta** | 792 MB | 1.2 GB | 2.1 GB | 3.9 GB | 7.5 GB* | 14.7 GB* |
+
+| Latency (median) | handshake, all sessions | handshake, sessions after the first | first call, cold server | first call, server another session started | sessions share server state |
+| --- | ---: | ---: | ---: | ---: | :---: |
+| no gateway | 716.9 ms | 716.9 ms | 0.4 ms | 0.2 ms | no |
+| proxy per server per session (ref.) | 34.3 ms | 34.3 ms | 714.8 ms | 763.5 ms | no |
+| mcp-ondemand-style (ref.) | 69.8 ms | 69.5 ms | 706.5 ms | 0.7 ms | yes |
+| **mcp-siesta** | 9.5 ms | 9.3 ms | 716.5 ms | 42.8 ms | yes |
+
+<sub>darwin arm64, phys_footprint, 2026-11-28; K = 8 for latency. * extrapolated from the two largest measured K (memory is linear in K), not run.</sub>
+
+The cold first call is the server's own start time: chrome-devtools takes 4 s, and the median over the 8 servers is
+about 0.7 s, in every design. "A server another session started" is 42.8 ms here for mcp-siesta: the measurement fires
+all 56 calls of the other 7 sessions at once, and 14 of them start per-session copies at the same moment.
+</details>
+
+<details>
+<summary>All numbers: synthetic profile (8 shared servers of 30 MB, 0.5 s start)</summary>
+
+| Memory, idle, after the handshake | 1 session | 4 sessions | 8 sessions | 16 sessions | 32 sessions |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| no gateway | 241 MB | 961 MB | 1.9 GB | 3.8 GB | 7.5 GB* |
+| proxy per server per session (ref.) | 53 MB | 217 MB | 442 MB | 842 MB | 1.6 GB |
+| mcp-ondemand-style (ref.) | 107 MB | 256 MB | 453 MB | 851 MB | 1.6 GB |
+| **mcp-siesta** | 27 MB | 53 MB | 88 MB | 150 MB | 278 MB |
+
+| Memory, every server called once per session | 1 session | 4 sessions | 8 sessions | 16 sessions | 32 sessions |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| no gateway | 241 MB | 962 MB | 1.9 GB | 3.8 GB | 7.5 GB* |
+| proxy per server per session (ref.) | 296 MB | 1.2 GB | 2.4 GB | 4.7 GB | 9.3 GB* |
+| mcp-ondemand-style (ref.) | 348 MB | 498 MB | 698 MB | 1.1 GB | 1.9 GB |
+| **mcp-siesta** | 271 MB | 297 MB | 333 MB | 399 MB | 532 MB |
+
+| Latency (median) | handshake, all sessions | handshake, sessions after the first | first call, cold server | first call, server another session started | sessions share server state |
+| --- | ---: | ---: | ---: | ---: | :---: |
+| no gateway | 541.6 ms | 541.5 ms | 0.3 ms | 0.2 ms | no |
+| proxy per server per session (ref.) | 35.3 ms | 35.3 ms | 535.7 ms | 606.2 ms | no |
+| mcp-ondemand-style (ref.) | 67.2 ms | 66.7 ms | 538.6 ms | 0.7 ms | yes |
+| **mcp-siesta** | 13.3 ms | 12.9 ms | 553.8 ms | 1.3 ms | yes |
+
+<sub>darwin arm64, phys_footprint, 2026-11-28; K = 16 for latency. * extrapolated from the two largest measured K (memory is linear in K), not run.</sub>
+</details>
+
+Reliability, from `evals/stability.py` at 16 sessions × 8 servers:
+- **Concurrency:** 3,200 concurrent calls, none wrong or missing; p99 6.4 ms.
+- **Idle stop:** an idle server is stopped and restarts on the next call.
+- **Server crash:** a killed server is replaced on the next call.
+- **Daemon crash:** a killed daemon is replaced, and all 32 connections recovered in 0.97 s. The one call in flight was
+  told to retry; nothing was lost, and no server process was left behind.
+- **Session close:** closing a session keeps shared servers running and stops its own per-session copies.
+
+All 5 checks passed.
 
 ## Install
 
@@ -90,7 +183,26 @@ counter tool returned 1 in Codex and 2 in Pi.
 
 ## Compared with other tools
 
-<!-- COMPARISON -->
+| | mcp-siesta | [mcp-ondemand](https://github.com/elis132/mcp-ondemand) | proxy per server per session¹ | no gateway |
+| --- | --- | --- | --- | --- |
+| Cost per open session | ~1 MB per server (C shim) | 49 MB (Node proxy)² | one proxy per server³ | every server, running |
+| Daemon | ~20 MB, once | 66 MB, once² | none | none |
+| Copies of a server | one, shared (or one per session) | one, shared (or one per session) | one per session that uses it | one per session, always |
+| One daemon for several clients | yes: Claude Code, Codex, Cursor, Gemini CLI, Claude Desktop, Pi | Claude Code and Codex, separate daemons by default² | n/a | n/a |
+| Tool names and permission rules | unchanged (`mcp__drawio__…`) | renamed (`mcp__ondemand__drawio__…`)² | unchanged | n/a |
+| Daemon killed mid-call | sessions reconnect in ~1 s; calls in flight told to retry; lists re-sent (tested) | not evaluated here | n/a | n/a |
+| Memory limits per server | no | yes² | no | no |
+| Windows | no | yes² | varies | yes |
+| Servers from plugins | no | yes² | no | n/a |
+
+¹ WEBGRS/mcp-lazy, vzaliva/mcp-hotswap, askmegit/mcp-snooze, aspirin106/Lazy-Loader, kitepon/mcp-lazy and
+sean9658/mcp-lazy all wrap each server in its own lazy proxy inside each session (per their READMEs, 2026-11-28).
+² From mcp-ondemand's README; its memory figures are from Windows 11 and Node 22.
+³ About 7 MB per proxy in our Python reference implementation; a Go proxy such as mcp-snooze is lighter.
+
+The memory columns in the tables above come from reference implementations of these two designs (`evals/ref_proxy.py`,
+`evals/ondemand_ref.py`), not from the projects themselves; no third-party code was run. mcp-siesta's design follows
+mcp-ondemand. Pick mcp-ondemand if you need Windows, memory limits or plugin servers.
 
 ## How it works
 
