@@ -281,7 +281,7 @@ def _client_name(argv: list) -> str:
     """`node /…/bin/codex …` -> codex; `/…/claude --resume` -> claude."""
     words = [os.path.basename(a) for a in argv[:3]]
     for w in words:
-        if w and w not in ("node", "bun", "python", "python3", "sh", "bash", "zsh", "env", "-c") and not w.startswith("-"):
+        if w and not re.fullmatch(r"(node|bun|deno|python[0-9.]*|sh|bash|zsh|env|uv|npx)", w.lower()) and not w.startswith("-"):
             return w[:32]
     return (words[0] if words else "?")[:32]
 

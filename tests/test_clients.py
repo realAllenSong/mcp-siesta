@@ -189,7 +189,7 @@ def test_import_restore_roundtrip(env, cid):
 def test_dry_run_changes_nothing(env):
     path, before = write_fixture(env, "claude-code")
     r = env.cli("import", "--all", "--dry-run")
-    assert "would move Claude Code: fake" in r.stdout and "would move Claude Code: other" in r.stdout
+    assert "Would move 2 entries (2 servers)" in r.stdout and "from Claude Code" in r.stdout
     assert "skip remote-docs: remote server" in r.stdout
     assert open(path).read() == before
     assert not os.path.exists(os.path.join(env.rt, "servers.json"))
@@ -257,7 +257,7 @@ def test_add_and_snippet(env):
     assert c.tool("echo", text="x") == "x"
     assert json.load(open(os.path.join(env.rt, "servers.json")))["hand"]["perSession"] is True
     r = env.cli("clients")
-    assert "Claude Code" in r.stdout and "Pi coding agent" in r.stdout
+    assert "Claude Code" in r.stdout and "no MCP of its own" in r.stdout
 
 
 def test_symlinked_config_is_followed(env):

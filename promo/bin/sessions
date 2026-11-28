@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Open N agent sessions' worth of MCP connections through the shims (as N Claude Code / Codex windows would), call
+one tool in each, and keep them open for a while. For the demo only."""
+import os, subprocess, sys, time, json
+n, hold = int(sys.argv[1]), float(sys.argv[2]) if len(sys.argv) > 2 else 30
+shim = os.path.expanduser("~/.mcp-siesta/bin/mcp-siesta-shim")
+procs = []
+for i in range(n):
+    for server in ("drawio", "memory", "browser"):
+        p = subprocess.Popen([shim, server], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}) + "\n")
+        if server != "browser":
+            p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "echo", "arguments": {"text": "hi"}}}) + "\n")
+        p.stdin.flush()
+        procs.append(p)
+for p in procs:
+    p.stdout.readline()
+print(f"{n} sessions open, each connected to drawio, memory and browser")
+if False:
+    sys.exit(0)
+time.sleep(hold)

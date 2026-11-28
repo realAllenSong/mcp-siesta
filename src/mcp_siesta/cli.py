@@ -113,6 +113,20 @@ def ensure_installed() -> None:
             print(f"updated the runtime in {HOME}; run `{NAME} restart` (when status shows in-flight 0) to use it")
 
 
+def tilde(path: str) -> str:
+    h = os.path.expanduser("~")
+    return "~" + path[len(h):] if path.startswith(h + os.sep) else path
+
+
+def short_cmd(spec: dict, width: int = 56) -> str:
+    """`python3 fake_server.py drawio 135`: paths shortened to their last part, the whole cut to width."""
+    parts = [os.path.basename(str(spec["command"]))] + [
+        os.path.basename(a) if isinstance(a, str) and a.startswith(("/", "~")) and len(a) > 20 else str(a)
+        for a in spec.get("args") or []]
+    out = " ".join(parts)
+    return out if len(out) <= width else out[:width - 1] + "…"
+
+
 def read_text(path):
     try:
         with open(path) as f:
@@ -192,18 +206,25 @@ def cmd_clients(rest) -> None:
     if "--json" in rest:
         print(json.dumps(out, indent=1))
         return
+    found = [r for r in out if r["detected"] or r["exists"]]
+    movable = sum(1 for r in found for x in r["servers"] if x["state"] == "ready")
+    print(f"{len(found)} of {len(out)} clients found here; {movable} local server entr{'y' if movable == 1 else 'ies'} "
+          f"can move behind {NAME}.")
     for r in out:
-        mark = "found" if r["detected"] else "not found"
-        print(f"{r['label']:15} {mark:9}  {r['config']}{'' if r['exists'] else '  (no file)'}")
+        if not (r["detected"] or r["exists"]):
+            print(f"  {r['label']:15} not installed")
+            continue
+        n = len(r["servers"])
+        print(f"  {r['label']:15} {tilde(r['config'])}" + ("" if r["exists"] else "  (no config file)")
+              + (f"  ({n} server{'s' if n != 1 else ''})" if n else "" if not r["exists"] else "  (no MCP servers)"))
         if r.get("error"):
-            print(f"    could not read: {r['error']}")
-        for s in r["servers"]:
-            extra = f"  -> {s['key']}" if s["state"] == "siesta" and s["key"] else (f"  ({s['why']})" if s["why"] and s["state"] == "stays" else "")
-            print(f"    {s['name']:24} {s['state']}{extra}")
-    print(f"\nPi coding agent: no built-in MCP; the extension in integrations/pi gives Pi these servers through {NAME}.")
+            print(f"      could not read it: {r['error']}")
+        for x in r["servers"]:
+            st = {"siesta": f"behind {NAME}" + (f" as {x['key']}" if x["key"] and x["key"] != x["name"] else ""),
+                  "ready": "ready to move", "stays": f"stays ({x['why']})"}[x["state"]]
+            print(f"      {x['name']:22} {st}")
+    print(f"  {'Pi':15} no MCP of its own; integrations/pi/{NAME}.ts gives it these servers")
 
-
-# ---------------------------------------------------------------- import / restore
 
 def assign_key(name: str, spec: dict, servers: dict, cid: str) -> str:
     for cand in [name, f"{name}@{cid}"] + [f"{name}@{cid}{i}" for i in range(2, 50)]:
@@ -263,19 +284,26 @@ def cmd_import(rest) -> None:
             own["perSession"] = True
         servers[k] = {**spec, **own}
         keyed.append((c, e, spec, k))
-        hint = "" if own.get("perSession") or not any(h in e.name.lower() for h in STATEFUL_HINT) else \
-            f"   (keeps state? consider --per-session {e.name})"
-        print(f"{'would move' if dry else 'move'} {c.label}: {e.name} -> {k}"
-              f"{'  [per session]' if own.get('perSession') else ''}  {spec['command']} "
-              f"{' '.join(map(str, spec.get('args') or []))}{hint}")
+    by_key = {}
+    for c, e, spec, k in keyed:
+        by_key.setdefault(k, {"spec": spec, "name": e.name, "clients": []})["clients"].append(c.label)
+    n_e, n_s = len(keyed), len(by_key)
+    print(f"{'Would move' if dry else 'Moving'} {n_e} entr{'y' if n_e == 1 else 'ies'} ({n_s} server{'s' if n_s != 1 else ''}) "
+          f"behind {NAME}:")
+    w = max(len(k) for k in by_key)
+    for k, v in by_key.items():
+        ps = servers[k].get("perSession")
+        hint = "" if ps or not any(h in v["name"].lower() for h in STATEFUL_HINT) else \
+            f"  keeps state? add --per-session {v['name']}"
+        print(f"  {k:<{w}}  {short_cmd(v['spec'])}{'  [one per session]' if ps else ''}{hint}")
+        print(f"  {'':<{w}}  from {', '.join(v['clients'])}")
     if dry:
         return
     ensure_installed()
     st = stamp()
     for c in {id(c): c for c, *_ in keyed}.values():
-        b = backup_file(c, st)
-        if b:
-            print("backup:", b)
+        backup_file(c, st)
+    print(f"Backups of every file changed: {tilde(os.path.join(BACKUPS, st))}/")
     write_json(SERVERS, servers)
     need = sorted({k for *_x, k in keyed if not read_cache(k, servers[k])})
     failed = set(refresh(need)) if need else set()
@@ -300,8 +328,12 @@ def cmd_import(rest) -> None:
         c.write(text, orig_text)
         records = [r for r in records if not (r["client"] == cid and r["name"] in {d["name"] for d in done})] + done
         save_imports(records)
-        print(f"{c.label}: {len(done)} server(s) now go through {NAME}: {', '.join(d['name'] for d in done)}")
-    print("done. New sessions use it; open sessions keep their own servers until restarted.")
+        order = list(c.entries(orig_text or ""))
+        names = sorted((d["name"] for d in done), key=lambda n: order.index(n) if n in order else 0)
+        print(f"{c.label}: {len(done)} server{'s' if len(done) != 1 else ''} now go through {NAME}"
+              f" ({', '.join(names)})")
+    print(f"Done. New sessions use {NAME}; open sessions keep their own servers until restarted. "
+          f"`{NAME} restore` undoes it.")
 
 
 C_OWN = ("idle", "perSession", "startupTimeout")
@@ -436,19 +468,24 @@ def cmd_status(rest) -> None:
     if "--json" in rest:
         print(json.dumps(st, indent=1))
         return
-    clients = ", ".join(f"{k} {v}" for k, v in sorted(st.get("clients", {}).items()))
-    print(f"daemon pid {st['daemon_pid']} ({st['daemon_mb']} MB), {sum(st['sessions'].values())} session "
-          f"connections{' (' + clients + ')' if clients else ''}")
-    total = 0
-    for r in sorted(st["servers"], key=lambda r: (r["server"], r.get("session") or 0)):
-        total += r.get("mb") or 0
-        who = f" [session {r['session']}]" if r.get("session") else ""
-        extra = (f" pid {r['pid']} {r['mb']} MB up {r.get('up_s', 0)}s in-flight {r.get('in_flight', 0)}"
-                 if r["state"] == "running" else "")
-        err = f"  last error: {r['last_error'][:160]}" if r.get("last_error") else ""
-        print(f"  {r['server'] + who:30} {r['state']:8}{extra}  calls {r.get('calls', 0)}  idle {r.get('idle_s')}s  "
-              f"sessions {st['sessions'].get(r['server'], 0)}{err}")
-    print(f"  total server memory: {total} MB")
+    clients = ", ".join(f"{k} {v}" for k, v in sorted(st.get("clients", {}).items(), key=lambda x: -x[1]))
+    rows = sorted(st["servers"], key=lambda r: (r["server"], r.get("session") or 0))
+    running = [r for r in rows if r["state"] == "running"]
+    total = sum(r.get("mb") or 0 for r in running)
+    n = sum(st["sessions"].values())
+    print(f"{len(running)} of {len({r['server'] for r in rows})} servers running ({total} MB) for {n} session "
+          f"connection{'s' if n != 1 else ''}{' (' + clients + ')' if clients else ''}; daemon pid {st['daemon_pid']}, "
+          f"{st['daemon_mb']} MB.")
+    w = max([len(r["server"]) + (6 if r.get("session") else 0) for r in rows] + [6])
+    print(f"  {'SERVER':<{w}}  {'STATE':8} {'MEMORY':>7} {'SESSIONS':>8} {'CALLS':>6} {'IDLE':>6}")
+    for r in rows:
+        name = r["server"] + (f" [s{r['session']}]" if r.get("session") else "")
+        state = {"running": "running", "starting": "starting"}.get(r["state"], "asleep")
+        mem = f"{r['mb']} MB" if r["state"] == "running" else "-"
+        print(f"  {name:<{w}}  {state:8} {mem:>7} {st['sessions'].get(r['server'], 0):>8} {r.get('calls', 0):>6} "
+              f"{str(r.get('idle_s')) + 's':>6}")
+        if r.get("last_error"):
+            print(f"  {'':<{w}}  last error: {r['last_error'][:150]}")
 
 
 def cmd_stop(_rest) -> None:
