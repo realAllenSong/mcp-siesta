@@ -18,22 +18,22 @@
    "server_copies": 8,
    "wall_s": 0.13,
    "p50_ms": 4.7,
-   "p99_ms": 5.7,
-   "max_ms": 6.2
+   "p99_ms": 6.4,
+   "max_ms": 7.6
   },
   {
    "check": "idle-stop",
    "pass": true,
    "stopped_after_idle": true,
    "answered_after": true,
-   "restart_call_ms": 375.4,
+   "restart_call_ms": 336.7,
    "starts": 2
   },
   {
    "check": "server-crash",
    "pass": true,
    "answered": true,
-   "call_ms": 396.7,
+   "call_ms": 338.4,
    "new_pid": true
   },
   {
@@ -44,7 +44,7 @@
    "of": 32,
    "told_to_retry": 1,
    "lost_or_timed_out": 0,
-   "recover_all_s": 1.05,
+   "recover_all_s": 0.97,
    "new_daemon": true,
    "orphaned_server_processes": 0
   },
