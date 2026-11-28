@@ -255,7 +255,7 @@ class Cursor(JSONClient):
             if "${workspaceFolderBasename}" in s:
                 raise Unsupported("uses ${workspaceFolderBasename}")
             s = s.replace("${", "\0")  # protect, then translate the variables Cursor knows
-            s = re.sub(r"\0env:([A-Za-z_][A-Za-z0-9_]*)\}", r"${\1}", s)
+            s = re.sub(r"\0env:([A-Za-z_][A-Za-z0-9_]*)\}", r"${\1:-}", s)  # unset: empty, as in Cursor
             s = s.replace("\0userHome}", "${HOME}").replace("\0workspaceFolder}", "${cwd}")
             s = s.replace("\0pathSeparator}", "/").replace("\0/}", "/")
             return s.replace("\0", "$${")
@@ -271,8 +271,9 @@ class Gemini(JSONClient):
 
     def normalize(self, v):
         def fix(s: str) -> str:
-            s = re.sub(r"\$([A-Za-z_][A-Za-z0-9_]*)", r"${\1}", s)  # Gemini expands $VAR and ${VAR}
-            return s
+            # Gemini expands $VAR and ${VAR}; an unset one becomes empty
+            s = re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", r"${\1:-}", s)
+            return re.sub(r"\$([A-Za-z_][A-Za-z0-9_]*)", r"${\1:-}", s)
         return map_strings(v, fix)
 
     def remote(self, v):

@@ -1,0 +1,271 @@
+"""import / restore for every harness, in an isolated HOME: the entry becomes the shim (same name), the rest of the
+file is untouched, the server works through the shim, and restore gives back the original file byte for byte."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+
+import pytest
+
+from conftest import FAKE, PY, SHIM
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+from mcp_siesta import jsonspan, tomlspan  # noqa: E402
+
+J = json.dumps  # paths inside JSON fixtures
+
+CLAUDE_CODE = """{
+  "numStartups": 412,
+  "theme": "dark",
+  "mcpServers": {
+    "remote-docs": {
+      "type": "http",
+      "url": "https://example.com/mcp"
+    },
+    "fake": {
+      "type": "stdio",
+      "command": %(py)s,
+      "args": [
+        %(fake)s,
+        "fake",
+        "5",
+        "0.1"
+      ],
+      "env": {
+        "GREETING": "${GREETING_SRC:-héllo}"
+      }
+    },
+    "other": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "some-server"],
+      "env": {}
+    }
+  },
+  "projects": {
+    "/tmp/p": {
+      "mcpServers": {},
+      "allowedTools": ["mcp__fake__echo"]
+    }
+  }
+}
+"""
+
+CLAUDE_DESKTOP = """{
+  "mcpServers": {
+    "fake": {
+      "command": %(py)s,
+      "args": [%(fake)s, "fake", "5", "0.1"],
+      "env": {"GREETING": "literal ${not a var}"}
+    }
+  },
+  "preferences": {"menuBarEnabled": false}
+}"""
+
+CODEX = """# Codex settings
+model = "gpt-5"
+approval_policy = "on-request"
+
+[mcp_servers.docs]
+url = "https://example.com/mcp"
+
+# the test server
+[mcp_servers.fake]
+command = %(py)s
+args = [%(fake)s, "fake", "5", "0.1"]  # trailing comment
+startup_timeout_sec = 20
+tool_timeout_sec = 60.5
+env_vars = ["PASS_ME"]
+
+[mcp_servers.fake.env]
+GREETING = 'héllo'
+
+# profiles follow
+[profiles.fast]
+model = "gpt-5-mini"
+"""
+
+CURSOR = """{
+  "mcpServers": {
+    "fake": {
+      "command": %(py)s,
+      "args": [%(fake)s, "fake", "5", "0.1"],
+      "env": {"GREETING": "${env:GREETING_SRC}", "WHERE": "${userHome}/x"}
+    },
+    "web": {"url": "https://example.com/sse"}
+  }
+}
+"""
+
+GEMINI = """{
+  // Gemini CLI allows comments
+  "theme": "Default",
+  "mcpServers": {
+    "fake": {
+      "command": %(py)s,
+      "args": [%(fake)s, "fake", "5", "0.1"],
+      "env": {"GREETING": "$GREETING_SRC"},
+      "timeout": 30000,
+      "trust": false
+    }
+  },
+  /* trailing block comment */
+  "selectedAuthType": "oauth-personal"
+}
+"""
+
+CASES = {
+    "claude-code": (".claude.json", CLAUDE_CODE, {"GREETING": "${GREETING_SRC:-héllo}"}, "from-env"),
+    "claude-desktop": ("Library/Application Support/Claude/claude_desktop_config.json" if sys.platform == "darwin"
+                       else ".config/Claude/claude_desktop_config.json", CLAUDE_DESKTOP,
+                       {"GREETING": "literal $${not a var}"}, "literal ${not a var}"),
+    "codex": (".codex/config.toml", CODEX, {"GREETING": "héllo", "PASS_ME": "${PASS_ME:-}"}, "héllo"),
+    "cursor": (".cursor/mcp.json", CURSOR, {"GREETING": "${GREETING_SRC:-}", "WHERE": "${HOME}/x"}, "from-env"),
+    "gemini": (".gemini/settings.json", GEMINI, {"GREETING": "${GREETING_SRC:-}"}, "from-env"),
+}
+
+
+def write_fixture(env, cid):
+    rel, tmpl, *_ = CASES[cid]
+    path = os.path.join(env.home, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    text = tmpl % {"py": J(PY), "fake": J(str(FAKE))}
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return path, text
+
+
+def entries(cid, text):
+    if cid == "codex":
+        return tomlspan.loads(text)["mcp_servers"]
+    return jsonspan.parse(text).value["mcpServers"]
+
+
+@pytest.mark.parametrize("cid", list(CASES))
+def test_import_restore_roundtrip(env, cid):
+    path, before = write_fixture(env, cid)
+    r = env.cli("import", "fake", "--client", cid)
+    assert "now go through" in r.stdout, r.stdout + r.stderr
+    after = open(path, encoding="utf-8").read()
+    old, new = entries(cid, before), entries(cid, after)
+    assert set(old) == set(new)
+    for name in old:
+        if name != "fake":
+            assert old[name] == new[name]  # other servers untouched
+    shim = new["fake"]
+    assert shim["command"] == env.shim and shim["args"] == ["fake"]
+    if cid == "codex":  # client-side settings stay with the client
+        assert shim["startup_timeout_sec"] == 20 and shim["tool_timeout_sec"] == 60.5
+        assert "env" not in shim and "env_vars" not in shim
+        rest_b, rest_a = tomlspan.loads(before), tomlspan.loads(after)
+        rest_b.pop("mcp_servers"), rest_a.pop("mcp_servers")
+        assert rest_a == rest_b
+    elif cid == "gemini":
+        assert shim["timeout"] == 30000 and shim["trust"] is False
+        assert "// Gemini CLI allows comments" in after and "/* trailing block comment */" in after
+    elif cid == "claude-code":
+        assert shim["type"] == "stdio"
+        assert jsonspan.parse(after).value["projects"] == jsonspan.parse(before).value["projects"]
+    spec = json.load(open(os.path.join(env.rt, "servers.json")))["fake"]
+    assert spec["command"] == PY and spec["args"] == [str(FAKE), "fake", "5", "0.1"]
+    assert spec["env"] == CASES[cid][2]
+    # the server works through the shim, with its environment
+    env.env["GREETING_SRC"] = "from-env"
+    c = env.session("fake")
+    assert c.handshake()["result"]["serverInfo"]["name"] == "fake"
+    assert c.tool("echo", text="hi") == "hi"
+    assert c.tool("getenv", var="GREETING") == CASES[cid][3]
+    if cid == "cursor":
+        assert c.tool("getenv", var="WHERE") == env.home + "/x"
+    c.close()
+    # restore: exactly the original bytes
+    r = env.cli("restore", "--client", cid)
+    assert "restored fake" in r.stdout, r.stdout + r.stderr
+    assert open(path, encoding="utf-8").read() == before
+    assert os.listdir(os.path.join(env.rt, "backups"))
+
+
+def test_dry_run_changes_nothing(env):
+    path, before = write_fixture(env, "claude-code")
+    r = env.cli("import", "--all", "--dry-run")
+    assert "would move Claude Code: fake" in r.stdout and "would move Claude Code: other" in r.stdout
+    assert "skip remote-docs: remote server" in r.stdout
+    assert open(path).read() == before
+    assert not os.path.exists(os.path.join(env.rt, "servers.json"))
+
+
+def test_one_server_shared_across_clients(env):
+    """The same server in Claude Code and Codex becomes one daemon entry: one copy serves both."""
+    p1, b1 = write_fixture(env, "claude-desktop")
+    p2, b2 = write_fixture(env, "cursor")
+    # make the two specs identical (no env) so they share one key
+    for p in (p1, p2):
+        d = json.load(open(p))
+        d["mcpServers"]["fake"].pop("env")
+        json.dump(d, open(p, "w"), indent=2)
+    b1, b2 = open(p1).read(), open(p2).read()
+    env.cli("import", "fake", "--client", "claude-desktop", "--client", "cursor")
+    servers = json.load(open(os.path.join(env.rt, "servers.json")))
+    assert list(servers) == ["fake"]
+    assert entries("cursor", open(p2).read())["fake"]["args"] == ["fake"]
+    a, b = env.session("fake"), env.session("fake")
+    a.handshake(), b.handshake()
+    assert a.tool("bump") == "1" and b.tool("bump") == "2"
+    a.close(), b.close()
+    env.cli("restore")
+    assert open(p1).read() == b1 and open(p2).read() == b2
+
+
+def test_same_name_different_server_gets_its_own_key(env):
+    write_fixture(env, "claude-code")
+    p, _ = write_fixture(env, "codex")
+    env.cli("import", "fake", "--client", "claude-code", "--client", "codex")
+    servers = json.load(open(os.path.join(env.rt, "servers.json")))
+    assert set(servers) == {"fake", "fake@codex"}  # different env, so a different server
+    assert tomlspan.loads(open(p).read())["mcp_servers"]["fake"]["args"] == ["fake@codex"]
+
+
+def test_restore_leaves_a_hand_edited_entry(env):
+    path, before = write_fixture(env, "cursor")
+    env.cli("import", "fake", "--client", "cursor")
+    d = json.load(open(path))
+    d["mcpServers"]["fake"] = {"command": "something-else"}
+    json.dump(d, open(path, "w"))
+    r = env.cli("restore", "--client", "cursor")
+    assert "changed since the import" in r.stdout
+    assert json.load(open(path))["mcpServers"]["fake"] == {"command": "something-else"}
+    r = env.cli("restore", "--client", "cursor", "--force")
+    assert json.load(open(path))["mcpServers"]["fake"]["command"] == PY
+
+
+def test_restore_puts_back_a_deleted_entry(env):
+    path, before = write_fixture(env, "claude-desktop")
+    env.cli("import", "fake", "--client", "claude-desktop")
+    d = jsonspan.parse(open(path).read())
+    d.value["mcpServers"].pop("fake")
+    open(path, "w").write(json.dumps(d.value, indent=2))
+    env.cli("restore", "--client", "claude-desktop")
+    assert jsonspan.parse(open(path).read()).value["mcpServers"]["fake"]["command"] == PY
+
+
+def test_add_and_snippet(env):
+    r = env.cli("add", "hand", "--per-session", "--", PY, str(FAKE), "hand", "5", "0.1")
+    assert "[mcp_servers.hand]" in r.stdout and '"mcpServers"' in r.stdout
+    c = env.session("hand")
+    c.handshake()
+    assert c.tool("echo", text="x") == "x"
+    assert json.load(open(os.path.join(env.rt, "servers.json")))["hand"]["perSession"] is True
+    r = env.cli("clients")
+    assert "Claude Code" in r.stdout and "Pi coding agent" in r.stdout
+
+
+def test_symlinked_config_is_followed(env):
+    path, before = write_fixture(env, "gemini")
+    real = os.path.join(env.home, "dotfiles-settings.json")
+    os.rename(path, real)
+    os.symlink(real, path)
+    env.cli("import", "fake", "--client", "gemini")
+    assert os.path.islink(path)
+    env.cli("restore", "--client", "gemini")
+    assert os.path.islink(path) and open(real).read() == before

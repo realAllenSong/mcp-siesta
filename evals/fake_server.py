@@ -27,7 +27,7 @@ TOOLS = [{"name": "echo", "description": "Echo text back.",
           "inputSchema": {"type": "object", "properties": {"steps": {"type": "integer"}}}},
          {"name": "whoami", "description": "This server's pid and working directory.", "inputSchema": OBJ},
          {"name": "getenv", "description": "One environment variable.",
-          "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}}}]
+          "inputSchema": {"type": "object", "properties": {"var": {"type": "string"}}}}]
 PROMPTS = [{"name": "hello", "description": "Say hello."}]
 
 
@@ -83,7 +83,7 @@ for line in sys.stdin:
         elif tool == "whoami":
             text(rid, json.dumps({"pid": os.getpid(), "cwd": os.getcwd()}))
         elif tool == "getenv":
-            text(rid, os.environ.get(a.get("name", ""), ""))
+            text(rid, os.environ.get(a.get("var", ""), ""))
         elif tool == "echo":
             text(rid, a.get("text", ""))
         else:
