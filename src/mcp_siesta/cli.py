@@ -244,6 +244,7 @@ def cmd_import(rest) -> None:
     if not dry:
         ensure_home()  # a dry run writes nothing, not even an empty home
     servers = load_servers(include_disabled=True)
+    before_keys = set(servers)
     plan = []  # (client, entry, spec)
     for c in chosen:
         text = c.read()
@@ -309,6 +310,10 @@ def cmd_import(rest) -> None:
     write_json(SERVERS, servers)
     need = sorted({k for *_x, k in keyed if not read_cache(k, servers[k])})
     failed = set(refresh(need)) if need else set()
+    if failed - before_keys:  # a server that never started is not kept: no entry is left pointing at it
+        for k in failed - before_keys:
+            servers.pop(k, None)
+        write_json(SERVERS, servers)
     records = load_imports()
     by_client = {}
     for c, e, spec, k in keyed:

@@ -349,3 +349,23 @@ def test_dry_run_creates_no_home(env):
     path, before = write_fixture(env, "claude-code")
     env.cli("import", "--all", "--dry-run")
     assert not os.path.exists(env.rt), "a dry run must not create the runtime folder"
+
+
+def test_a_whole_command_line_in_command_is_split(env):
+    """Cursor accepts "command": "npx -y pkg@latest" with no args; the daemon must run it the same way."""
+    from mcp_siesta import clients as C
+    spec, why = C.get("cursor").to_spec({"command": f"{PY} {FAKE} a 5 0.1"}, "a")
+    assert why is None and spec["command"] == PY and spec["args"] == [str(FAKE), "a", "5", "0.1"]
+    spec, _ = C.get("cursor").to_spec({"command": PY}, "b")
+    assert spec["command"] == PY and "args" not in spec
+
+
+def test_a_server_that_fails_to_start_leaves_no_entry(env):
+    p = os.path.join(env.home, ".cursor", "mcp.json")
+    os.makedirs(os.path.dirname(p))
+    before = json.dumps({"mcpServers": {"broken": {"command": "/no/such/binary"}}}, indent=2)
+    open(p, "w").write(before)
+    r = env.cli("import", "broken", "--client", "cursor")
+    assert "unchanged" in r.stdout and open(p).read() == before
+    servers = json.load(open(os.path.join(env.rt, "servers.json")))
+    assert not any("broken" in k for k in servers.get("servers", servers)), servers

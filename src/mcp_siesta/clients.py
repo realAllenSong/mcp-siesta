@@ -157,6 +157,17 @@ class Client:
         if v.get("disabled") is True or v.get("enabled") is False:
             return None, "disabled in this client"
         spec = {k: v[k] for k in LAUNCH if v.get(k) not in (None, "", [], {})}
+        cmd = spec.get("command")
+        if isinstance(cmd, str) and not spec.get("args") and " " in cmd.strip() and not os.path.exists(cmd):
+            # Cursor (and some hand-written configs) put the whole command line in "command": "npx -y pkg@latest".
+            # The client splits it like a shell would; so must the daemon (2026-11-28: two Cursor servers failed).
+            import shlex
+            try:
+                parts = shlex.split(cmd)
+            except ValueError:
+                parts = []
+            if parts:
+                spec["command"], spec["args"] = parts[0], parts[1:]
         found = []
         map_strings(spec, lambda x: found.append("$" in x) or x)
         if any(found) and self.vars != "claude":
