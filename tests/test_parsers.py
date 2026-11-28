@@ -122,3 +122,17 @@ def test_toml_edge_cases():
     crlf = '[mcp_servers.s]\r\ncommand = "x"\r\n\r\n[other]\r\nk = 1\r\n'
     s, e = tomlspan.server_blocks(crlf)["s"]
     assert crlf[s:e] == '[mcp_servers.s]\r\ncommand = "x"\r\n'
+
+
+def test_linux_proc_stat_parsing():
+    from mcp_siesta.core import parse_proc_stat
+    # a real /proc/PID/stat line, with a command name holding a space and a parenthesis
+    raw = ("4242 (node (worker) x) S 4100 4242 4242 0 -1 4194560 1234 0 0 0 12 3 0 0 20 0 11 0 987654 "
+           "1234567890 25000 18446744073709551615 1 1 0 0 0 0 0 16781312 134235650 0 0 0 17 3 0 0 0 0 0\n")
+    assert parse_proc_stat(raw) == (4100, "987654")
+    import sys as _s
+    if _s.platform.startswith("linux"):
+        import os as _o
+        from mcp_siesta.core import ps_table
+        t = ps_table()
+        assert t[_o.getpid()][0] == _o.getppid()

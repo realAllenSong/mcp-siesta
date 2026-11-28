@@ -237,11 +237,15 @@ def write_cache(name: str, spec: dict, data: dict) -> None:
 
 # ---------------------------------------------------------------- process trees (ps on macOS, /proc on Linux)
 
+def parse_proc_stat(raw: str):
+    """(ppid, start time) from /proc/PID/stat; the command name in parentheses may hold spaces and parentheses."""
+    rest = raw[raw.rindex(")") + 2:].split()
+    return int(rest[1]), rest[19]  # fields 4 and 22: ppid, starttime in clock ticks
+
+
 def _proc_stat(pid: str):
     with open(f"/proc/{pid}/stat") as f:
-        raw = f.read()
-    rest = raw[raw.rindex(")") + 2:].split()
-    return int(rest[1]), rest[19]  # ppid, starttime in clock ticks
+        return parse_proc_stat(f.read())
 
 
 def ps_table() -> dict:
