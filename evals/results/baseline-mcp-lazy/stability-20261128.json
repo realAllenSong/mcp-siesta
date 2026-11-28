@@ -1,0 +1,58 @@
+{
+ "params": {
+  "sessions": 16,
+  "servers": 8,
+  "calls": 25,
+  "json": "results/stability-20261128.json"
+ },
+ "results": [
+  {
+   "check": "concurrent",
+   "pass": true,
+   "sessions": 16,
+   "servers": 8,
+   "calls": 3200,
+   "wrong_or_missing": 0,
+   "server_copies": 8,
+   "wall_s": 0.13,
+   "p50_ms": 4.9,
+   "p99_ms": 5.6,
+   "max_ms": 5.8
+  },
+  {
+   "check": "idle-stop",
+   "pass": true,
+   "stopped_after_idle": true,
+   "answered_after": true,
+   "restart_call_ms": 349.3,
+   "starts": 2
+  },
+  {
+   "check": "server-crash",
+   "pass": true,
+   "answered": true,
+   "call_ms": 487.6,
+   "new_pid": true
+  },
+  {
+   "check": "daemon-crash",
+   "pass": true,
+   "sessions": 16,
+   "answered": 32,
+   "of": 32,
+   "told_to_retry": 1,
+   "lost_or_timed_out": 0,
+   "recover_all_s": 0.95,
+   "new_daemon": true,
+   "orphaned_server_processes": 0
+  },
+  {
+   "check": "session-close",
+   "pass": true,
+   "shared_server_kept": true,
+   "other_session_ok": true,
+   "per_session_copies_before": 2,
+   "after_one_closed": 1
+  }
+ ]
+}

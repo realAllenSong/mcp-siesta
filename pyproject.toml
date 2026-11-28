@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-siesta"
+dynamic = ["version"]
+description = "One shared, sleeping copy of each local MCP server for every agent session: Claude Code, Codex, Cursor, Gemini CLI, Claude Desktop."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "realAllenSong", email = "song@entropinia.com" }]
+requires-python = ">=3.9"
+keywords = ["mcp", "model-context-protocol", "claude-code", "codex", "cursor", "gemini-cli", "memory", "lazy-loading"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: C",
+  "Environment :: Console",
+]
+
+[project.urls]
+Homepage = "https://github.com/realAllenSong/mcp-siesta"
+Issues = "https://github.com/realAllenSong/mcp-siesta/issues"
+
+[project.scripts]
+mcp-siesta = "mcp_siesta.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+packages = ["mcp_siesta"]
+
+[tool.setuptools.package-data]
+mcp_siesta = ["shim.c"]
+
+[tool.setuptools.dynamic]
+version = { attr = "mcp_siesta.VERSION" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
