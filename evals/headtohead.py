@@ -303,8 +303,11 @@ def main() -> None:
                       f" / others {r.get('first_call_ms_other_sessions_median')} ms  shared {r.get('sessions_share_state')}",
                       flush=True)
     finally:
-        subprocess.run(["pkill", "-f", str(work)], capture_output=True)
-        subprocess.run(["pkill", "-f", "fake_server.py"], capture_output=True)
+        for pat in (str(work), "fake_server.py"):
+            try:
+                subprocess.run(["pkill", "-f", pat], capture_output=True)
+            except FileNotFoundError:  # slim Linux images have no procps
+                pass
         shutil.rmtree(work, ignore_errors=True)
     if a.json:
         Path(a.json).write_text(json.dumps({"params": vars(a), "machine": f"{sys.platform} {os.uname().machine}",
