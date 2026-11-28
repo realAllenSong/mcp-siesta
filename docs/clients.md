@@ -43,7 +43,9 @@ overwrites the change or the other way round. Project servers (`.mcp.json`) and 
 inside `~/.claude.json`) are left alone; put one behind mcp-siesta by hand with `mcp-siesta add` and
 `mcp-siesta snippet NAME --client claude-code`.
 
-Variables: Claude Code's `${VAR}` and `${VAR:-default}` work the same way in mcp-siesta.
+Variables: `${VAR}` and `${VAR:-default}` are expanded as Claude Code does (mcp-siesta's own `servers.json` uses the
+same syntax, plus `${cwd}` for the session's folder). Every imported entry keeps its text; the daemon expands it by
+the rules of the client it came from, so it means exactly what it meant there.
 
 Channel plugins (Telegram, Discord, Feishu) must stay online, so they are not lazy candidates. `mcp-siesta channels
 --project DIR PLUGIN...` turns them off everywhere except in one project (`restore` with no arguments undoes it).
@@ -65,28 +67,30 @@ args = ["NAME"]
 startup_timeout_sec = 20      # client-side settings stay with Codex
 ```
 
-`command`, `args`, `env`, `cwd` and `env_vars` move to mcp-siesta; every other key (`startup_timeout_sec`,
+`command`, `args`, `env`, `cwd` and `env_vars` move to mcp-siesta (values exactly as written: Codex does not
+expand variables, and neither does mcp-siesta for these entries); every other key (`startup_timeout_sec`,
 `tool_timeout_sec`, `enabled_tools`, ...) stays in the Codex entry. Servers written inline
 (`mcp_servers.x = { ... }`) are skipped: give them their own table first.
 
 Environment: Codex starts servers with a reduced environment. Behind mcp-siesta a server gets the daemon's
 environment instead (the environment of whichever session started the daemon, without session-specific variables
-such as `CODEX_*` or `CLAUDE_CODE_SESSION_ID`), plus the entry's own `env`. `env_vars` become `${VAR:-}` entries,
-read from the daemon's environment.
+such as `CODEX_*` or `CLAUDE_CODE_SESSION_ID`), plus the entry's own `env`. The variables named in `env_vars` are
+copied from the daemon's environment when they are set there.
 
 ## Cursor
 
-`~/.cursor/mcp.json`. Cursor's variables are translated: `${env:NAME}` becomes `${NAME:-}`, `${userHome}` becomes
-`${HOME}`, and `${workspaceFolder}` becomes the session's folder, which makes the server per-session (each session
-gets its own copy, started in its folder). An entry that uses `${workspaceFolderBasename}` is left as it is.
+`~/.cursor/mcp.json`. Entries keep their text, and the daemon fills in Cursor's variables as Cursor does:
+`${env:NAME}` (empty when unset), `${userHome}`, `${pathSeparator}`, and `${workspaceFolder}` /
+`${workspaceFolderBasename}` as the session's folder. A server that uses the workspace folder gets one copy per
+session, started in that folder.
 
 Cursor asks you to approve each MCP server once (`cursor-agent mcp enable NAME` for the CLI, a prompt in the
 editor). The command changes with `import`, so it may ask again.
 
 ## Gemini CLI
 
-`~/.gemini/settings.json`, comments and all. `$VAR` and `${VAR}` become `${VAR:-}` (empty when unset, as in
-Gemini). `timeout`, `trust`, `includeTools`, `excludeTools` and `description` stay with Gemini. Gemini only runs
+`~/.gemini/settings.json`, comments and all. Entries keep their text, and the daemon expands `$VAR`, `${VAR}` and
+`${VAR:-default}` as Gemini does: a variable that is not set stays as written. `timeout`, `trust`, `includeTools`, `excludeTools` and `description` stay with Gemini. Gemini only runs
 user-level servers in folders you trust (`~/.gemini/trustedFolders.json`).
 
 ## Pi
