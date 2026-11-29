@@ -1,0 +1,83 @@
+{
+ "connections": 83,
+ "clients": {
+  "Application": 54,
+  "codex": 15,
+  "disclaimer": 14
+ },
+ "servers": 12,
+ "direct_mb": 7843,
+ "with_siesta_mb": 98,
+ "running_now": {},
+ "rows": [
+  {
+   "server": "thundertalk",
+   "connections": 12,
+   "copy_mb": 84.9,
+   "direct_mb": 1018.8
+  },
+  {
+   "server": "pencil",
+   "connections": 10,
+   "copy_mb": 5.5,
+   "direct_mb": 55.0
+  },
+  {
+   "server": "MobileBuildMCP",
+   "connections": 10,
+   "copy_mb": 243.6,
+   "direct_mb": 2436.0
+  },
+  {
+   "server": "drawio",
+   "connections": 10,
+   "copy_mb": 141.5,
+   "direct_mb": 1415.0
+  },
+  {
+   "server": "asmo",
+   "connections": 9,
+   "copy_mb": 1.8,
+   "direct_mb": 16.2
+  },
+  {
+   "server": "rosetta-memory",
+   "connections": 9,
+   "copy_mb": 60.2,
+   "direct_mb": 541.8
+  },
+  {
+   "server": "chrome-devtools",
+   "connections": 7,
+   "copy_mb": 206.6,
+   "direct_mb": 1446.2
+  },
+  {
+   "server": "startup-os",
+   "connections": 7,
+   "copy_mb": 11.6,
+   "direct_mb": 81.2
+  },
+  {
+   "server": "chrome-devtools@codex",
+   "connections": 3,
+   "copy_mb": 206.6,
+   "direct_mb": 619.8
+  },
+  {
+   "server": "keel",
+   "connections": 2,
+   "copy_mb": 60.7,
+   "direct_mb": 121.4
+  },
+  {
+   "server": "wemute",
+   "connections": 2,
+   "copy_mb": 46.0,
+   "direct_mb": 92.0
+  }
+ ],
+ "sizes_unknown": [
+  "neovis"
+ ]
+}

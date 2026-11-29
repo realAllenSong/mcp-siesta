@@ -121,6 +121,15 @@ Reliability, from `evals/stability.py` at 16 sessions × 8 servers:
 
 All 5 checks passed.
 
+### In daily use
+
+On the author's Mac on 2026-11-29, after a few days of normal work across Claude Code, the Claude desktop app and
+Codex: **83 session connections to 12 local servers**. Started directly, each connection runs its own copy:
+**7.7 GB**. Behind mcp-siesta the same sessions cost **0.10 GB** (the daemon plus one ~1 MB shim per connection),
+because no server was running at that moment; a server starts on its first call and stops when idle. Counted with
+`evals/real_usage.py` from the daemon's live status and each server's measured size (one server without a
+measurement is left out).
+
 ## Install
 
 ```sh
