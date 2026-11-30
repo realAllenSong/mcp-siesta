@@ -12,16 +12,16 @@
   .title b{color:var(--seal);font-weight:650}
   .sess{width:70px;height:26px;border:1.5px solid var(--ink);border-radius:5px;background:#fffdf8;font-size:10.5px;
     display:flex;align-items:center;justify-content:center;font-weight:600;box-sizing:border-box;white-space:nowrap;letter-spacing:-.2px}
-  .blk{width:70px;height:15px;border-radius:3px;background:var(--block);font-size:9.5px;color:#4a4439;
+  .blk{width:70px;height:15px;border-radius:3px;background:var(--block);font-size:10px;color:#4a4439;
     display:flex;align-items:center;justify-content:center;box-sizing:border-box}
   .srv{width:70px;height:30px;border-radius:5px;font-size:11px;font-weight:600;display:flex;align-items:center;
     justify-content:center;box-sizing:border-box;border:1.5px solid var(--ink);background:var(--sleep);color:#6b645a}
   .daemon{height:28px;border-radius:5px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:600;
     display:flex;align-items:center;justify-content:center;font-family:"SF Mono",ui-monospace,Menlo,monospace}
   .meter{left:748px;top:122px;width:180px;text-align:right}
-  .meter .lab{font-size:13px;color:var(--muted)}
+  .meter .lab{font-size:14px;color:var(--muted)}
   .meter .num{font-size:46px;font-weight:700;letter-spacing:-1px;line-height:1.1}
-  .meter .sub{font-size:13px;color:var(--muted);margin-top:2px}
+  .meter .sub{font-size:14px;color:var(--muted);margin-top:2px}
   .zz{font-size:10px;color:var(--muted);margin-left:3px}
   svg{position:absolute;left:0;top:0}
   .final{left:0;top:0;width:960px;height:540px;background:var(--paper);display:flex;flex-direction:column;
@@ -29,9 +29,9 @@
   .big{font-size:96px;font-weight:700;letter-spacing:-2px}
   .big .arrow{color:#b3a996;font-weight:400;margin:0 18px}
   .big .after{color:var(--seal)}
-  .cap{font-size:22px;margin-top:10px}
+  .cap{font-size:20px;margin-top:14px;color:var(--muted)}
   .small{font-size:15px;color:var(--muted);margin-top:22px;text-align:center;line-height:1.5}
-  .cmd{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:18px;margin-top:26px;padding:8px 16px;
+  .cmd{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:20px;margin-top:40px;padding:8px 16px;
     border:1px solid var(--line);border-radius:6px;background:#fffdf8}
 </style></head><body><div id="stage"></div>
 <script>
@@ -45,104 +45,90 @@ const seg = (t, a, b) => ease((t - a) / (b - a));      // 0..1 eased progress of
 const lerp = (a, b, p) => a + (b - a) * p;
 const fmt = mb => mb >= 1000 ? (mb/1024).toFixed(1) + " GB" : Math.round(mb) + " MB";
 
-// The story was laid out on a 24 s clock; play it faster: 0-7.2 -> 0-5.6 (the problem is clear by ~4 s),
-// 7.2-17.8 -> 5.6-15.4, then the final card to 21 s.
-const DURATION = 21;
-function story(t) {
-  if (t < 5.6) return t * 7.2 / 5.6;
-  if (t < 15.4) return 7.2 + (t - 5.6) * 10.6 / 9.8;
-  return 17.8 + (t - 15.4);
-}
+// Output timeline (seconds). Part 1, the problem: 0-5.6 sessions and their copies appear (laid out on a 7.2 s clock
+// and played at 7.2/5.6 speed), hold to 6.4. Part 2, one beat at a time:
+//   6.4-7.0 title changes | 7.0-7.7 duplicate copies fade where they are | 7.8-8.9 the one copy of each server
+//   drops into the shared row | 8.9-9.6 daemon, wires, shims | 9.8-10.4 servers fall asleep, meter -> 86 MB idle
+//   11.4-14.6 a call from Cursor wakes drawio once, every session shares it | 14.6-15.6 drawio sleeps again
+//   16.2-17.6 end card builds | hold to 20.
+const DURATION = 20;
 function render(t) {
-  t = story(t);
+  const s1 = Math.min(t, 5.6) * 7.2 / 5.6;           // part-1 clock
   const st = document.getElementById("stage");
   let h = "", svg = "";
-  // ---- timeline (seconds) ----
-  // 0-1.2 title A in; 0.8-6 sessions + their 8 servers appear, meter counts to 6.0 GB; 6-7.2 hold
-  // 7.2-8 title B; 8-10.5 copies collapse into one shared row, daemon appears; meter -> 86 MB
-  // 10.5-12.5 servers fall asleep; 12.5-16 a tool call wakes drawio for every session; 16-17 back to sleep
-  // 17-17.8 fade to final; 17.8-24 final card
-  const fin = seg(t, 17, 17.8);
+  const fin = seg(t, 16.0, 16.6);
   const titleA = 'Every agent session starts <b>its own copy of every MCP server.</b>';
   const titleB = '<b>mcp-siesta:</b> one shared copy, asleep until a tool is called.';
-  const tA = clamp(t / .6) * (1 - seg(t, 6.8, 7.2)), tB = seg(t, 7.2, 7.9);
-  h += `<div class="abs title" style="opacity:${tA};transform:translateY(${(1-clamp(t/.6))*8}px)">${titleA}</div>`;
+  const tA = clamp(s1 / .6) * (1 - seg(t, 6.4, 6.7)), tB = seg(t, 6.7, 7.0) * (1 - fin);
+  h += `<div class="abs title" style="opacity:${tA};transform:translateY(${(1-clamp(s1/.6))*8}px)">${titleA}</div>`;
   h += `<div class="abs title" style="opacity:${tB}">${titleB}</div>`;
 
-  const collapse = seg(t, 8, 10.3);              // copies fly into the shared row
-  const asleep = seg(t, 10.5, 11.5);
-  const call = t >= 12.5 && t < 17 ? 1 : 0;
-  // sessions appear one by one
+  const dupGone = seg(t, 7.0, 7.7), drop = seg(t, 7.8, 8.9), wired = seg(t, 8.9, 9.6), asleep = seg(t, 9.8, 10.4);
+  const ROW = 400, BODY = 1 - fin;
   for (let i = 0; i < 8; i++) {
-    const a = seg(t, .8 + i * .55, 1.2 + i * .55);
-    const pulse = (i === 2 && t > 12.5 && t < 13.6) ? 1 : 0;
-    h += `<div class="abs sess" style="left:${colX(i)}px;top:${118 + (1-a)*10}px;opacity:${a};` +
-         `${pulse ? 'border-color:var(--seal);color:var(--seal);border-width:2.5px' : ''}">${CLIENTS[i]}</div>`;
-    // the session's own 8 server copies
+    const a = seg(s1, .8 + i * .55, 1.2 + i * .55);
+    const pulse = seg(t, 11.4, 11.7) * (1 - seg(t, 14.0, 14.4));
+    const isCaller = i === 2 && pulse > 0;
+    h += `<div class="abs sess" style="left:${colX(i)}px;top:${118 + (1-a)*10}px;opacity:${a * BODY};` +
+         `${isCaller ? `border-color:var(--seal);color:var(--seal);box-shadow:0 0 0 ${3*pulse}px rgba(194,65,12,.15)` : ''}">${CLIENTS[i]}</div>`;
     for (let j = 0; j < 8; j++) {
-      const b = seg(t, 1.0 + i * .55 + j * .05, 1.3 + i * .55 + j * .05);
-      const y0 = 152 + j * 19, x0 = colX(i);
-      const x1 = colX(j), y1 = 400;
-      const x = lerp(x0, x1, collapse), y = lerp(y0, y1, collapse);
-      const op = b * (1 - collapse * (i === j ? 0 : 1));   // copies merge: only one per server survives
-      if (op > 0.01 && collapse < 1)
-        h += `<div class="abs blk" style="left:${x}px;top:${y}px;opacity:${op};height:${lerp(15, 30, collapse)}px">${SERVERS[j]}</div>`;
+      const b = seg(s1, 1.0 + i * .55 + j * .05, 1.3 + i * .55 + j * .05);
+      const keep = i === j;                       // column j keeps server j: the copy that becomes the shared one
+      const op = b * (keep ? 1 : 1 - dupGone) * (1 - seg(t, 8.8, 8.95));
+      if (op <= 0.01) continue;
+      const y = keep ? lerp(152 + j * 19, ROW, drop) : 152 + j * 19;
+      h += `<div class="abs blk" style="left:${colX(i)}px;top:${y}px;opacity:${op};height:${keep ? lerp(15, 30, drop) : 15}px;font-size:${keep ? lerp(10, 11, drop) : 10}px">${SERVERS[j]}</div>`;
     }
   }
-  // the shared row + daemon + wires
-  const shared = seg(t, 9.6, 10.3);
-  if (shared > 0) {
-    const dA = seg(t, 8.4, 9.4);
-    svg += `<g opacity="${dA}" stroke="#bfb5a3" stroke-width="1.2" fill="none">`;
-    for (let i = 0; i < 8; i++) svg += `<path d="M${colX(i)+35} 144 L${colX(i)+35} 300"/>`;
+  if (drop > .95) {
+    svg += `<g opacity="${wired * BODY}" stroke="#bfb5a3" stroke-width="1.2" fill="none">`;
+    for (let i = 0; i < 8; i++) svg += `<path d="M${colX(i)+35} 144 L${colX(i)+35} 300"/><path d="M${colX(i)+35} 328 L${colX(i)+35} ${ROW}"/>`;
     svg += `</g>`;
-    h += `<div class="abs daemon" style="left:${X0}px;top:300px;width:${colX(7)+COLW-X0}px;opacity:${dA}">mcp-siesta daemon</div>`;
-    svg += `<g opacity="${shared}" stroke="#bfb5a3" stroke-width="1.2" fill="none">`;
-    for (let j = 0; j < 8; j++) svg += `<path d="M${colX(j)+35} 328 L${colX(j)+35} 400"/>`;
-    svg += `</g>`;
-    for (let i = 0; i < 8; i++) {   // the ~1 MB shim per session
-      svg += `<circle cx="${colX(i)+35}" cy="222" r="5" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.3" opacity="${dA}"/>`;
+    for (let i = 0; i < 8; i++)
+      svg += `<circle cx="${colX(i)+35}" cy="222" r="5" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.3" opacity="${wired * BODY}"/>`;
+    h += `<div class="abs daemon" style="left:${X0}px;top:300px;width:${colX(7)+COLW-X0}px;opacity:${wired * BODY}">mcp-siesta daemon</div>`;
+    h += `<div class="abs" style="left:${X0}px;top:240px;width:${colX(7)+COLW-X0}px;text-align:center;font-size:14px;color:var(--muted);opacity:${wired*(1-seg(t,11.2,11.5))*BODY}">each session keeps only a ~1 MB shim · tool names stay the same</div>`;
+    // the call
+    const wake = seg(t, 12.1, 12.4) * (1 - seg(t, 14.8, 15.4));
+    const p1 = seg(t, 11.5, 12.1), p2 = seg(t, 12.6, 13.2), off = 1 - seg(t, 14.6, 15.2);
+    if (p1 > 0 && off > 0) {
+      svg += `<path d="M${colX(2)+35} 144 L${colX(2)+35} ${lerp(144, ROW, p1)}" stroke="#c2410c" stroke-width="3" fill="none" opacity="${off}"/>`;
+      for (let i = 0; i < 8; i++) if (i !== 2)
+        svg += `<path d="M${colX(i)+35} 144 L${colX(i)+35} 300" stroke="#c2410c" stroke-width="2" fill="none" opacity="${p2 * off * .8}"/>`;
     }
-    if (dA > .5) h += `<div class="abs" style="left:${colX(7)+44}px;top:214px;font-size:11px;color:var(--muted);opacity:${dA}"></div>`;
     for (let j = 0; j < 8; j++) {
-      const awake = call && j === 2 && t > 13.0;
-      const sty = awake ? 'background:var(--seal);color:#fff;border-color:var(--seal)'
-                        : `background:${asleep > .5 ? 'var(--sleep)' : 'var(--block)'};color:${asleep > .5 ? '#8a8275' : '#4a4439'}`;
-      h += `<div class="abs srv" style="left:${colX(j)}px;top:400px;opacity:${shared};${sty}">${SERVERS[j]}` +
-           `${!awake && asleep > .5 ? '<span class="zz">z</span>' : ''}</div>`;
+      const lit = j === 2 ? wake : 0;
+      const sl = asleep * (1 - lit);
+      const bg = lit > .5 ? 'var(--seal)' : sl > .5 ? 'var(--sleep)' : 'var(--block)';
+      const fg = lit > .5 ? '#fff' : sl > .5 ? '#8a8275' : '#4a4439';
+      h += `<div class="abs srv" style="left:${colX(j)}px;top:${ROW}px;opacity:${BODY};background:${bg};color:${fg};` +
+           `border-color:${lit > .5 ? 'var(--seal)' : 'var(--ink)'}">${SERVERS[j]}${sl > .5 ? '<span class="zz">z</span>' : ''}</div>`;
     }
-    // label under the row
-    const lab = t < 12.5 ? (asleep > .5 ? 'one copy each, shared by every session · asleep: 0 MB' : 'one copy each, shared by every session')
-              : t < 16.6 ? 'first tool call starts drawio · every session now shares that one copy'
-              : 'idle for a while → asleep again';
-    h += `<div class="abs" style="left:${X0}px;top:442px;font-size:15px;color:var(--muted);opacity:${shared}">${lab}</div>`;
-    // the call: highlight wires session 2 -> daemon -> drawio, then drawio -> all sessions
-    if (call) {
-      const p1 = seg(t, 12.5, 13.0), p2 = seg(t, 13.3, 14.3);
-      svg += `<path d="M${colX(2)+35} 144 L${colX(2)+35} ${lerp(144, 400, p1)}" stroke="#c2410c" stroke-width="3" fill="none"/>`;
-      if (p2 > 0) for (let i = 0; i < 8; i++)
-        svg += `<path d="M${colX(i)+35} 144 L${colX(i)+35} 300" stroke="#c2410c" stroke-width="2" fill="none" opacity="${p2*.8}"/>`;
-    }
-    // per-session shim note
-    if (dA > 0) h += `<div class="abs" style="left:${X0}px;top:236px;width:${colX(7)+COLW-X0}px;text-align:center;font-size:13px;color:var(--muted);opacity:${dA*(1-seg(t,12.3,12.6))}">each session keeps only a ~1 MB shim; tool names stay the same</div>`;
+    const labs = [[9.0, 'one copy of each server, shared by every session'],
+                  [10.4, 'one copy of each server, shared by every session · asleep until called'],
+                  [11.5, 'a tool call from Cursor starts drawio, once'],
+                  [12.7, 'every session now uses that one copy of drawio'],
+                  [14.7, 'idle for 10 minutes → asleep again']];
+    let lab = '', lt = 0;
+    for (const [at, txt] of labs) if (t >= at) { lab = txt; lt = at; }
+    h += `<div class="abs" style="left:${X0}px;top:446px;font-size:17px;color:var(--ink);opacity:${seg(t, lt, lt + .35) * BODY}">${lab}</div>`;
   }
-  // memory meter
-  const shown = clamp((t - .8) / (8 * .55));
-  const before = 764 * 8 * shown;      // linear in sessions (measured: 764 MB, 1.5, 3.0, 6.0 GB at 1, 2, 4, 8)
-  const mem = t < 8.6 ? before : 86;   // no in-between numbers: only measured values are shown
-  const dip = 1 - seg(t, 8.2, 8.6) + seg(t, 8.6, 9.0);
-  const mOp = clamp(t / .8) * (1 - fin) * (1 - .8 * seg(t, 12.2, 12.6) * (1 - seg(t, 16.4, 16.9)));
-  h += `<div class="abs meter" style="opacity:${mOp}"><div class="lab">memory, 8 sessions${t >= 8.6 ? ', idle' : ''}</div>` +
-       `<div class="num" style="opacity:${dip};color:${t >= 8.6 ? 'var(--seal)' : 'var(--ink)'}">${fmt(mem)}</div>` +
-       `<div class="sub">${t < 8 ? Math.round(shown * 64) + ' server processes' : t < 8.6 ? '' : '8 shared servers, asleep'}</div></div>`;
-  // final card
+  // memory meter: only measured values; the number switches with a short fade
+  const shown = clamp((s1 - .8) / (8 * .55));
+  const after = t >= 10.1;
+  const dip = after ? seg(t, 10.1, 10.4) : 1 - seg(t, 7.0, 7.4);   // 6.0 GB leaves with the copies; 86 MB comes when they sleep
+  const quiet = 1 - .75 * seg(t, 11.3, 11.6) * (1 - seg(t, 15.2, 15.6));
+  const mOp = clamp(s1 / .8) * BODY * quiet;
+  h += `<div class="abs meter" style="opacity:${mOp}"><div class="lab">memory, 8 sessions${after ? ', idle' : ''}</div>` +
+       `<div class="num" style="opacity:${dip};color:${after ? 'var(--seal)' : 'var(--ink)'}">${after ? '86 MB' : fmt(764 * 8 * shown)}</div>` +
+       `<div class="sub">${after ? '8 shared servers, asleep' : (dupGone > .5 ? 8 : Math.round(shown * 64)) + ' server processes'}</div></div>`;
+  // end card: one big line, one quiet subline, the command; then hold
   if (fin > 0) {
+    const b1 = seg(t, 16.2, 16.8), b2 = seg(t, 16.7, 17.2), b3 = seg(t, 17.1, 17.6);
     h += `<div class="abs final" style="opacity:${fin}">` +
-      `<div class="big">6.0 GB<span class="arrow">→</span><span class="after">86 MB</span></div>` +
-      `<div class="cap">8 agent sessions × 8 MCP servers, idle</div>` +
-      `<div class="small">3.9 GB with every server called in every session · M3 Max, measured (evals/)<br>` +
-      `Claude Code · Codex · Cursor · Gemini CLI · Claude Desktop · Pi</div>` +
-      `<div class="cmd">mcp-siesta import --all &nbsp;&nbsp;<span style="color:var(--muted)"># undo: mcp-siesta restore</span></div></div>`;
+      `<div class="big" style="opacity:${b1};transform:translateY(${(1-b1)*10}px)">6.0 GB<span class="arrow">→</span><span class="after">86 MB</span></div>` +
+      `<div class="cap" style="opacity:${b2}">8 agent sessions × 8 MCP servers, idle · measured on an M3 Max</div>` +
+      `<div class="cmd" style="opacity:${b3}">mcp-siesta import --all</div></div>`;
   }
   st.innerHTML = `<svg width="${W}" height="540">${svg}</svg>` + h;
 }

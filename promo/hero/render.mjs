@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../..");
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const fps = Number(opt("--fps", 15)), duration = 21;
+const fps = Number(opt("--fps", 15)), duration = 20;
 const { chromium } = await import(process.env.PLAYWRIGHT_CORE ? pathToFileURL(join(process.env.PLAYWRIGHT_CORE, "index.mjs")).href : "playwright-core");
 
 const browser = await chromium.launch({ headless: true });
