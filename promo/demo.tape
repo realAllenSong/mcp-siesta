@@ -1,11 +1,12 @@
-# vhs promo/demo.tape   (writes promo/out/demo.gif; brew install vhs)
-Output promo/out/demo.gif
+# vhs promo/demo.tape   (writes docs/assets/demo.gif, the README's hero; brew install vhs)
+# Everything runs in a throwaway HOME (promo/demo-setup.sh) with stand-in servers that weigh what real ones do.
+Output docs/assets/demo.gif
 Set FontSize 15
 Set Width 1100
-Set Height 640
+Set Height 600
 Set Padding 18
 Set Theme "Builtin Light"
-Set TypingSpeed 35ms
+Set TypingSpeed 30ms
 Set Shell "bash"
 
 Hide
@@ -13,20 +14,28 @@ Type ". promo/demo-setup.sh && clear" Enter
 Sleep 1s
 Show
 
-Type "# Claude Code, Codex and Gemini CLI each start every MCP server in every session." Enter
-Sleep 1s
-Type "mcp-siesta clients" Enter
-Sleep 3s
-Type "mcp-siesta import --all" Enter
-Sleep 7s
-Type "clear; sessions 6 60 &" Enter
-Sleep 6s
-Type "mcp-siesta status" Enter
-Sleep 6s
-Type "# 18 connections from 6 sessions: one daemon, one copy of drawio and memory; browser sleeps until called." Enter
-Sleep 3s
-Type "mcp-siesta restore >/dev/null && grep -c fake_server ~/.claude.json  # back exactly as before" Enter
+Type "# Without mcp-siesta: 6 agent sessions, each starts its own drawio, memory and browser server." Enter
+Type "sessions 6 300 --direct &" Enter
+Sleep 4s
+Type "footprint" Enter
 Sleep 4s
 Hide
-Type "pkill -f promo/bin/sessions; mcp-siesta stop >/dev/null; rm -rf $DEMO_HOME" Enter
+Type "kill %1; pkill -f $HOME/fake_server.py; sleep 1; clear" Enter
+Sleep 2s
+Show
+
+Type "# With mcp-siesta: same servers, same names, same tools. One command, backups first." Enter
+Type "mcp-siesta import --all" Enter
+Sleep 7s
+Type "clear; sessions 6 300 &" Enter
+Sleep 5s
+Type "mcp-siesta status" Enter
+Sleep 3s
+Type "footprint" Enter
+Sleep 5s
+Type "# One shared copy of each server that was called; browser was not, so it sleeps. Undo:" Enter
+Type "mcp-siesta restore | grep restored" Enter
+Sleep 5s
+Hide
+Type "kill %1; pkill -f $HOME/fake_server.py; mcp-siesta stop >/dev/null; rm -rf $DEMO_HOME" Enter
 Sleep 2s

@@ -7,13 +7,26 @@
 </p>
 
 <p align="center">
-  <a href="README.zh.md">中文文档</a> · <a href="docs/clients.md">Client setup</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="evals/">Evals</a>
+  <b>83 agent-session connections to 12 local MCP servers: 7.7 GB if each starts its own copy, 0.10 GB behind mcp-siesta.</b><br/>
+  The author's Mac on a normal working day, at a moment when every server was asleep. In a controlled run with 8 sessions<br/>
+  and 8 servers: 6.0 GB without it, 86 MB idle, 3.9 GB with every server called in every session. <a href="#what-it-saves">How it was measured</a>
+</p>
+
+<p align="center">
+  <a href="README.zh.md">中文文档</a> · <a href="#install">Install</a> · <a href="docs/clients.md">Client setup</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="evals/">Evals</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-brightgreen" alt="Platform: macOS and Linux" />
   <img src="https://img.shields.io/badge/python-3.9%2B%20stdlib%20only-informational" alt="Python 3.9+, standard library only" />
+  <a href="https://github.com/realAllenSong/mcp-siesta/releases/latest"><img src="https://img.shields.io/github/v/release/realAllenSong/mcp-siesta?color=orange" alt="Latest release" /></a>
+  <a href="https://github.com/realAllenSong/mcp-siesta/actions/workflows/ci.yml"><img src="https://github.com/realAllenSong/mcp-siesta/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/demo.gif" width="900" alt="Six agent sessions start 18 MCP server processes using 1.95 GB; after mcp-siesta import --all the same six sessions use two shared servers and 266 MB in all, and mcp-siesta restore puts the configs back" />
+  <br/><sub>Recorded with <a href="promo/demo.tape">vhs</a> in a throwaway HOME. The commands and their output are real; the three servers are stand-ins (<code>evals/fake_server.py</code>) sized like real drawio, memory and browser servers. Memory here is resident size (RSS).</sub>
 </p>
 
 ---
@@ -25,6 +38,8 @@ which are never called. On the author's Mac those eight servers cost **758 MB pe
 mcp-siesta keeps each server's entry in your client's config (same name) but points it at a ~1 MB shim. One daemon
 answers the handshake and the tool lists from a cache, starts the real server the first time a tool is actually
 called, shares that one copy with every session of every client, and puts it back to sleep when it has been idle.
+It follows the design of [mcp-ondemand](https://github.com/elis132/mcp-ondemand) and is an alternative to it and to
+per-session lazy proxies (mcp-lazy, mcp-hotswap, mcp-snooze); see [Compared with other tools](#compared-with-other-tools).
 
 ## What it saves
 
@@ -133,7 +148,7 @@ measurement is left out).
 ## Install
 
 ```sh
-# Homebrew (once published to the tap)
+# Homebrew
 brew install realallensong/tap/mcp-siesta
 
 # or from the repository, with uv or pipx (needs a C compiler: Xcode Command Line Tools / build-essential)
@@ -170,6 +185,72 @@ New sessions use mcp-siesta; open sessions keep their own servers until you rest
 The end-to-end runs used an isolated `HOME` and sent no prompt to any model ([evals/clients_e2e.py](evals/clients_e2e.py)).
 While a Codex session and a Pi session were open at once, one daemon served both with a single server copy: a
 counter tool returned 1 in Codex and 2 in Pi.
+
+### Per client
+
+<details>
+<summary><b>Claude Code</b>: user-scope servers in <code>~/.claude.json</code></summary>
+
+`mcp-siesta import --all --client claude-code`, then start new sessions. Tool names (`mcp__drawio__…`) and
+permission rules don't change. The file is edited under Claude Code's own lock, so a running session never
+overwrites the change. Project (`.mcp.json`) and local-scope servers are left alone; put one behind mcp-siesta with
+`mcp-siesta add` and paste `mcp-siesta snippet NAME --client claude-code`. Channel plugins (Telegram, Discord,
+Feishu) must stay online: `mcp-siesta channels --project DIR PLUGIN...` keeps them on in one project only.
+</details>
+
+<details>
+<summary><b>Codex CLI</b>: <code>[mcp_servers.NAME]</code> tables in <code>~/.codex/config.toml</code></summary>
+
+`mcp-siesta import --all --client codex`. `command`, `args`, `env`, `cwd` and `env_vars` move to mcp-siesta; every
+other key (`startup_timeout_sec`, `tool_timeout_sec`, `enabled_tools`, ...) stays in the Codex entry. Servers
+written inline (`mcp_servers.x = { ... }`) are skipped: give them their own table first. A server behind mcp-siesta
+gets the daemon's environment, not Codex's reduced one.
+</details>
+
+<details>
+<summary><b>Cursor</b>: <code>~/.cursor/mcp.json</code></summary>
+
+`mcp-siesta import --all --client cursor`. Cursor's variables (`${env:NAME}`, `${userHome}`, `${workspaceFolder}`)
+are filled in as Cursor does; a server that uses the workspace folder gets one copy per session. The command
+changes, so Cursor may ask you to approve each server again (`cursor-agent mcp enable NAME` for the CLI).
+</details>
+
+<details>
+<summary><b>Gemini CLI</b>: <code>~/.gemini/settings.json</code></summary>
+
+`mcp-siesta import --all --client gemini`. Comments in the file are kept; `$VAR`, `${VAR}` and `${VAR:-default}`
+are expanded as Gemini does. `timeout`, `trust`, `includeTools`, `excludeTools` stay with Gemini. Gemini runs
+user-level servers only in folders you trust.
+</details>
+
+<details>
+<summary><b>Claude Desktop</b>: <code>claude_desktop_config.json</code></summary>
+
+`mcp-siesta import --all --client claude-desktop`, then quit and reopen Claude Desktop. Desktop extensions
+(`.mcpb`) are not in that file and are not touched.
+</details>
+
+<details>
+<summary><b>Pi</b>: an extension, since Pi has no MCP of its own</summary>
+
+```sh
+mkdir -p ~/.pi/agent/extensions
+cp integrations/pi/mcp-siesta.ts ~/.pi/agent/extensions/    # Homebrew: $(brew --prefix)/share/mcp-siesta/
+```
+
+Tools are registered from mcp-siesta's cache as `mcp__<server>__<tool>`; `/siesta` lists them.
+</details>
+
+<details>
+<summary><b>Any other client</b> (VS Code, Windsurf, Zed, Cline, ...)</summary>
+
+```sh
+mcp-siesta add NAME [--per-session] [--idle 600] -- COMMAND [ARGS...]
+mcp-siesta snippet NAME          # the entry to paste into the client's config
+```
+</details>
+
+Server settings (`idle`, `perSession`, `startupTimeout`) and every variable rule: [docs/clients.md](docs/clients.md).
 
 ## What you give up
 
@@ -240,6 +321,39 @@ Everything above was measured with the scripts in [evals/](evals/); the raw JSON
 | `parity.py` | your real servers answer the same directly and through mcp-siesta |
 
 Tests: `python -m pytest` (isolated HOMEs; your configs are never touched). `scripts/ci-local.sh` runs what CI runs.
+
+## FAQ
+
+**Do my tool names or permission rules change?** No. Each entry keeps its name, so tools stay `mcp__drawio__…` and
+rules that mention them keep working. Only the entry's command changes, to the shim.
+
+**Does anything leave my machine?** No. The daemon makes no network connections of its own and sends no telemetry;
+it talks to your servers over stdio exactly as the client did. Its socket and files are readable only by you, and
+environment values are never written to its cache. Remote (HTTP) servers are not touched: they stay with the client.
+
+**What happens to sessions that are already open?** They keep the servers they started. New sessions use
+mcp-siesta. Restart a session to move it over.
+
+**Which servers should get one copy per session?** Servers that keep state that must not leak between sessions: a
+browser (chrome-devtools, playwright), build or simulator defaults (XcodeBuildMCP), a current directory.
+`mcp-siesta set NAME perSession=true`. Everything stateless is shared.
+
+**A server was upgraded and its tools look stale.** Its next start re-syncs the cache and tells open sessions;
+`mcp-siesta refresh NAME` does it right away.
+
+**How do I see what it is doing?** `mcp-siesta status` (what runs, for how many sessions, how much memory, the last
+error) and `~/.mcp-siesta/daemon.log`.
+
+**How do I undo it or uninstall?** `mcp-siesta restore` puts every entry back byte for byte, then `mcp-siesta stop`.
+Then `brew uninstall mcp-siesta` (or `uv tool uninstall mcp-siesta` / `pipx uninstall mcp-siesta`). Whole-file
+backups of every config it changed stay in `~/.mcp-siesta/backups/` until you delete that folder.
+
+**Why not just turn off the servers I rarely use?** Then they are not there when you need them. mcp-siesta keeps
+every server listed in every session at the cost of a ~1 MB shim, and only the ones you call take memory.
+
+**Windows?** Not supported (unix sockets, `fork`, process groups). mcp-ondemand runs on Windows.
+
+**Is it free?** Yes: MIT licensed, no account, nothing to pay.
 
 ## Credits
 

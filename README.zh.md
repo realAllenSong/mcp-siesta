@@ -7,13 +7,26 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="docs/clients.md">各客户端设置</a> · <a href="docs/how-it-works.md">工作原理</a> · <a href="evals/">评测</a>
+  <b>83 个 agent 会话连接、12 个本地 MCP 服务器：各自启动要 7.7 GB，经过 mcp-siesta 只要 0.10 GB。</b><br/>
+  作者的 Mac，正常工作的一天，测量那一刻所有服务器都在休眠。对照实验（8 个会话 × 8 个服务器）：不用它 6.0 GB，<br/>
+  空闲时 86 MB，每个会话把每个服务器都调用一遍也只要 3.9 GB。<a href="#能省多少">怎么测的</a>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <a href="#安装">安装</a> · <a href="docs/clients.md">各客户端设置</a> · <a href="docs/how-it-works.md">工作原理</a> · <a href="evals/">评测</a> · <a href="CHANGELOG.md">更新日志</a>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-brightgreen" alt="Platform: macOS and Linux" />
   <img src="https://img.shields.io/badge/python-3.9%2B%20stdlib%20only-informational" alt="Python 3.9+, standard library only" />
+  <a href="https://github.com/realAllenSong/mcp-siesta/releases/latest"><img src="https://img.shields.io/github/v/release/realAllenSong/mcp-siesta?color=orange" alt="Latest release" /></a>
+  <a href="https://github.com/realAllenSong/mcp-siesta/actions/workflows/ci.yml"><img src="https://github.com/realAllenSong/mcp-siesta/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/demo.gif" width="900" alt="6 个 agent 会话直接启动 18 个 MCP 服务器进程，占 1.95 GB；mcp-siesta import --all 之后，同样 6 个会话只用两个共享服务器，总共 266 MB；mcp-siesta restore 把配置放回原样" />
+  <br/><sub>用 <a href="promo/demo.tape">vhs</a> 在一次性的临时 HOME 里录制。命令和输出都是真实的；三个服务器是替身（<code>evals/fake_server.py</code>），大小和真实的 drawio、memory、browser 服务器一致。图中内存是常驻内存（RSS）。</sub>
 </p>
 
 ---
@@ -24,6 +37,8 @@
 
 mcp-siesta 保留客户端配置里每个服务器的条目（名字不变），只把命令换成一个约 1 MB 的 shim。一个守护进程从缓存里回答握手和
 工具列表；某个工具第一次真正被调用时才启动真实服务器；这一份副本由所有客户端的所有会话共用；空闲一段时间后再让它休眠。
+它沿用了 [mcp-ondemand](https://github.com/elis132/mcp-ondemand) 的设计，可以替代它，也可以替代每个会话各套一层的懒加载代理
+（mcp-lazy、mcp-hotswap、mcp-snooze），见[与其他工具比较](#与其他工具比较)。
 
 ## 能省多少
 
@@ -124,7 +139,7 @@ asmo 2 MB（共享）。内存为这些会话引起的所有进程的 `phys_foot
 ## 安装
 
 ```sh
-# Homebrew（发布到 tap 之后）
+# Homebrew
 brew install realallensong/tap/mcp-siesta
 
 # 或者直接从仓库装，用 uv 或 pipx（需要 C 编译器：Xcode Command Line Tools / build-essential）
@@ -160,6 +175,67 @@ mcp-siesta restore                   # 把每个条目原样放回
 
 端到端测试都在隔离的 `HOME` 里进行，没有向任何模型发送提示（[evals/clients_e2e.py](evals/clients_e2e.py)）。一个 Codex 会话和
 一个 Pi 会话同时打开时，同一个守护进程用同一份服务器副本服务两边：计数工具在 Codex 里返回 1，在 Pi 里返回 2。
+
+### 各客户端
+
+<details>
+<summary><b>Claude Code</b>：<code>~/.claude.json</code> 里的用户级服务器</summary>
+
+`mcp-siesta import --all --client claude-code`，然后开新会话。工具名（`mcp__drawio__…`）和权限规则都不变。改文件时会拿
+Claude Code 自己的那把锁，所以正在运行的会话不会把改动覆盖掉。项目级（`.mcp.json`）和本地级服务器不动；想让它们也走
+mcp-siesta，用 `mcp-siesta add` 注册，再把 `mcp-siesta snippet NAME --client claude-code` 的输出贴进去。频道插件（Telegram、
+Discord、飞书）必须一直在线：`mcp-siesta channels --project DIR PLUGIN...` 让它们只在一个项目里开着。
+</details>
+
+<details>
+<summary><b>Codex CLI</b>：<code>~/.codex/config.toml</code> 里的 <code>[mcp_servers.NAME]</code> 表</summary>
+
+`mcp-siesta import --all --client codex`。`command`、`args`、`env`、`cwd`、`env_vars` 移到 mcp-siesta；其余键
+（`startup_timeout_sec`、`tool_timeout_sec`、`enabled_tools` 等）留在 Codex 的条目里。写成行内表（`mcp_servers.x = { ... }`）
+的服务器会跳过，先改成独立的表。走 mcp-siesta 的服务器用守护进程的环境变量，而不是 Codex 精简过的那套。
+</details>
+
+<details>
+<summary><b>Cursor</b>：<code>~/.cursor/mcp.json</code></summary>
+
+`mcp-siesta import --all --client cursor`。Cursor 的变量（`${env:NAME}`、`${userHome}`、`${workspaceFolder}`）按 Cursor 的规则
+展开；用到工作区目录的服务器每个会话一份。命令变了，Cursor 可能会再请你批准一次（命令行版用 `cursor-agent mcp enable NAME`）。
+</details>
+
+<details>
+<summary><b>Gemini CLI</b>：<code>~/.gemini/settings.json</code></summary>
+
+`mcp-siesta import --all --client gemini`。文件里的注释会保留；`$VAR`、`${VAR}`、`${VAR:-default}` 按 Gemini 的规则展开。
+`timeout`、`trust`、`includeTools`、`excludeTools` 留在 Gemini。Gemini 只在你信任的文件夹里运行用户级服务器。
+</details>
+
+<details>
+<summary><b>Claude Desktop</b>：<code>claude_desktop_config.json</code></summary>
+
+`mcp-siesta import --all --client claude-desktop`，然后退出并重新打开 Claude Desktop。桌面扩展（`.mcpb`）不在这个文件里，不会被改动。
+</details>
+
+<details>
+<summary><b>Pi</b>：Pi 本身不支持 MCP，用一个扩展</summary>
+
+```sh
+mkdir -p ~/.pi/agent/extensions
+cp integrations/pi/mcp-siesta.ts ~/.pi/agent/extensions/    # Homebrew 安装的在 $(brew --prefix)/share/mcp-siesta/
+```
+
+工具从 mcp-siesta 的缓存注册，名字是 `mcp__<server>__<tool>`；`/siesta` 列出它们。
+</details>
+
+<details>
+<summary><b>其他客户端</b>（VS Code、Windsurf、Zed、Cline 等）</summary>
+
+```sh
+mcp-siesta add NAME [--per-session] [--idle 600] -- COMMAND [ARGS...]
+mcp-siesta snippet NAME          # 打印要贴进客户端配置的条目
+```
+</details>
+
+服务器设置（`idle`、`perSession`、`startupTimeout`）和每个客户端的变量规则见 [docs/clients.md](docs/clients.md)。
 
 ## 代价
 
@@ -222,6 +298,34 @@ shim（C 写的，约 1 MB）在客户端和守护进程的 unix socket 之间�
 | `parity.py` | 你的真实服务器直连和经过 mcp-siesta 的回答是否一致 |
 
 测试：`python -m pytest`（隔离 HOME，不会碰你的配置）。`scripts/ci-local.sh` 运行和 CI 相同的步骤。
+
+## 常见问题
+
+**工具名和权限规则会变吗？** 不会。每个条目保留原来的名字，工具还是 `mcp__drawio__…`，提到它们的权限规则照常生效。只有条目里的
+命令换成了 shim。
+
+**会有数据离开我的电脑吗？** 不会。守护进程自己不发起任何网络连接，也没有遥测；它和服务器之间走 stdio，跟客户端原来一样。
+socket 和运行文件只有你自己能读，环境变量的值从不写进缓存。远程（HTTP）服务器不动，留在客户端里。
+
+**已经打开的会话怎么办？** 继续用自己启动的服务器。新会话走 mcp-siesta。重启会话就切过来了。
+
+**哪些服务器应该每个会话一份？** 有状态、不能在会话之间串的：浏览器（chrome-devtools、playwright）、构建或模拟器的默认设置
+（XcodeBuildMCP）、当前目录。用 `mcp-siesta set NAME perSession=true`。无状态的都共享。
+
+**服务器升级后工具列表看起来是旧的。** 它下次启动时会重新同步缓存并通知打开的会话；`mcp-siesta refresh NAME` 可以马上同步。
+
+**怎么看它在做什么？** `mcp-siesta status`（运行什么、服务多少会话、占多少内存、最近的错误），以及 `~/.mcp-siesta/daemon.log`。
+
+**怎么还原或卸载？** `mcp-siesta restore` 把每个条目逐字节放回，再 `mcp-siesta stop`。然后 `brew uninstall mcp-siesta`
+（或 `uv tool uninstall mcp-siesta` / `pipx uninstall mcp-siesta`）。改过的每个配置文件的整份备份留在 `~/.mcp-siesta/backups/`，
+直到你删掉这个文件夹。
+
+**为什么不干脆关掉不常用的服务器？** 那样要用时它就不在了。mcp-siesta 让每个会话都能看到全部服务器，代价是每个约 1 MB 的 shim，
+只有真正被调用的才占内存。
+
+**支持 Windows 吗？** 不支持（依赖 unix socket、`fork` 和进程组）。mcp-ondemand 支持 Windows。
+
+**收费吗？** 不收费：MIT 许可，不用注册账号。
 
 ## 致谢
 

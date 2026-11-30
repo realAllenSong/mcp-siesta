@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Resident memory (RSS) of the demo's MCP server processes, and of mcp-siesta's daemon and shims. For the demo only."""
+import os, subprocess
+home = os.path.expanduser("~") + "/.mcp-siesta/"   # only this HOME's daemon and shims, not the real ones
+servers = daemon = shims = 0
+n_servers = n_shims = 0
+for line in subprocess.run(["ps", "-axo", "rss=,command="], capture_output=True, text=True).stdout.splitlines():
+    rss, _, cmd = line.strip().partition(" ")
+    kb = int(rss)
+    if os.path.expanduser("~/fake_server.py") in cmd:
+        servers += kb; n_servers += 1
+    elif home + "bin/mcp-siesta-shim" in cmd:
+        shims += kb; n_shims += 1
+    elif home + "lib" in cmd:
+        daemon += kb
+gb = lambda kb: f"{kb / 2**20:.2f} GB" if kb >= 2**20 else f"{kb / 1024:.0f} MB"
+line = f"{n_servers} server processes: {gb(servers)}"
+if n_shims or daemon:
+    line += f"  +  mcp-siesta daemon {gb(daemon)}  +  {n_shims} shims {gb(shims)}"
+print(line + f"   = {gb(servers + daemon + shims)} in all")
