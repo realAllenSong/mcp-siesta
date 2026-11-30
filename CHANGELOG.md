@@ -32,5 +32,7 @@ First public release, grown out of the `mcp-lazy` skill in the author's Rosetta 
 - `clients`, `add`, `snippet`, `set`, `refresh`, `channels` and `migrate-mcp-lazy` commands; plainer `status`.
 - The shim waits for answers still due when its input ends (`printf ... | mcp-siesta-shim NAME` works), never
   re-sends a tool call after a partial write, and matches answers to ids by value.
+- **Licence:** GNU AGPL v3 with an attribution term (NOTICE), a Contributor License Agreement (CLA.md), and
+  commercial licences for closed-source use (song@entropinia.com).
 - Evals: realistic server sizes, up to 32 sessions, an mcp-ondemand-style reference arm, real clients end to end in
   an isolated HOME (`evals/`).

@@ -643,5 +643,7 @@ def main() -> None:
         return
     if cmd in ("version", "--version", "-V"):
         print(f"{NAME} {VERSION}")
+        print("Based on mcp-siesta by Zhiyuan Song (https://github.com/realAllenSong/mcp-siesta).")
+        print("Licensed under the GNU AGPL v3 with attribution terms (see NOTICE); commercial licences: song@entropinia.com")
         return
     print(__doc__.strip() + f"\n\n{HOMEPAGE}")

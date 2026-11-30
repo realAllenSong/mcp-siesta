@@ -7,7 +7,7 @@ step is the maintainer's decision. (This file can stay in the public repo or be 
 
 - [ ] Read README.md and README.zh.md on GitHub (the hero GIF, the headline numbers, the FAQ).
 - [ ] Read the v0.1.0 release draft (Releases → Drafts).
-- [ ] Licence: MIT, as now? (Small developer tool; the commercial-licence policy is for the apps.)
+- [x] Licence: AGPL-3.0 + CLA + commercial option (decided 2026-11-29, like ThunderTalk).
 - [ ] Make public: `gh repo edit realAllenSong/mcp-siesta --visibility public --accept-visibility-change-consequences`
 
 ## 1. Right after going public
@@ -90,7 +90,7 @@ What you give up: the first call to a sleeping server waits for it to start, and
 environment. It follows mcp-ondemand's design (credited); pick that one if you need Windows or memory limits.
 
 `mcp-siesta import --all` moves every local server of every client (backups first), `mcp-siesta restore` puts
-the config text back byte for byte. MIT, Python standard library + a small C shim, macOS and Linux.
+the config text back byte for byte. AGPL-3.0, Python standard library + a small C shim, macOS and Linux.
 ```
 
 ### Reddit r/ClaudeAI (flair: Built with Claude / Productivity) and r/mcp
@@ -129,7 +129,7 @@ mcp-siesta 把每个服务器的命令换成一个约 1 MB 的 shim：握手和�
 作者自己日常：83 个会话连接、12 个服务器，7.7 GB → 0.10 GB。
 
 代价：休眠中的服务器第一次调用要等它启动（0.01–4 秒）。设计参考 mcp-ondemand，需要 Windows 请用它。
-MIT，macOS / Linux。github.com/realAllenSong/mcp-siesta
+AGPL-3.0，macOS / Linux。github.com/realAllenSong/mcp-siesta
 ```
 
 ### 小红书（图：GIF 前后两帧截图 + 一张表）

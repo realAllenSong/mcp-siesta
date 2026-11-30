@@ -7,12 +7,12 @@ name = "mcp-siesta"
 dynamic = ["version"]
 description = "One shared, sleeping copy of each local MCP server for every agent session: Claude Code, Codex, Cursor, Gemini CLI, Claude Desktop."
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "AGPL-3.0-only" }
 authors = [{ name = "realAllenSong", email = "song@entropinia.com" }]
 requires-python = ">=3.9"
 keywords = ["mcp", "model-context-protocol", "claude-code", "codex", "cursor", "gemini-cli", "memory", "lazy-loading"]
 classifiers = [
-  "License :: OSI Approved :: MIT License",
+  "License :: OSI Approved :: GNU Affero General Public License v3",
   "Operating System :: MacOS",
   "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",

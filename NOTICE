@@ -1,6 +1,20 @@
 mcp-siesta
-Copyright (c) 2026 Zhiyuan Song
-Licensed under the MIT License (see LICENSE).
+Copyright (C) 2026 Zhiyuan Song <https://github.com/realAllenSong>
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+the GNU Affero General Public License, version 3, as published by the Free Software
+Foundation (see LICENSE). It comes with no warranty.
+
+Additional terms, under section 7(b) of the license:
+
+  Anyone who conveys this program or a work based on it, or lets users interact with it over
+  a network, must keep the attribution "Based on mcp-siesta by Zhiyuan Song
+  (https://github.com/realAllenSong/mcp-siesta)" in the program's Appropriate Legal Notices
+  (in mcp-siesta, the output of `mcp-siesta version`) and in the documentation or about page of
+  their work, and must not present the work as wholly their own.
+
+Commercial licences: to use mcp-siesta without these terms (for example in a closed-source
+product or service), write to song@entropinia.com.
 
 Design credit
 -------------

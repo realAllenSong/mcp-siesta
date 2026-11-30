@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="AGPL-3.0 License" /></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-brightgreen" alt="Platform: macOS and Linux" />
   <img src="https://img.shields.io/badge/python-3.9%2B%20stdlib%20only-informational" alt="Python 3.9+, standard library only" />
   <a href="https://github.com/realAllenSong/mcp-siesta/releases/latest"><img src="https://img.shields.io/github/v/release/realAllenSong/mcp-siesta?color=orange" alt="Latest release" /></a>
@@ -325,7 +325,8 @@ socket 和运行文件只有你自己能读，环境变量的值从不写进缓�
 
 **支持 Windows 吗？** 不支持（依赖 unix socket、`fork` 和进程组）。mcp-ondemand 支持 Windows。
 
-**收费吗？** 不收费：MIT 许可，不用注册账号。
+**收费吗？** 个人和在工作中使用都免费，不用注册账号。代码以 AGPL-3.0 开源。想把 mcp-siesta 放进闭源的产品或服务，请联系
+song@entropinia.com 获取商业许可。
 
 ## 致谢
 
@@ -334,4 +335,11 @@ socket 和运行文件只有你自己能读，环境变量的值从不写进缓�
 
 ## 许可证
 
-[MIT](LICENSE)。问题和反馈：[issues](https://github.com/realAllenSong/mcp-siesta/issues) 或 song@entropinia.com。
+- **代码：** [GNU Affero 通用公共许可证 v3.0](LICENSE)。个人和工作中都可以自由使用、研究、修改和分享。如果你分发 mcp-siesta 或修改版，
+  或把它作为网络服务提供给别人，就必须以 AGPL-3.0 公开完整源代码，保留版权和许可声明，并在产品文档或"关于"页面保留
+  [NOTICE](NOTICE) 里写明的署名（许可证第 7(b) 条）。
+- **商业许可：** 想把 mcp-siesta 放进闭源产品或服务，或不受 AGPL 条件约束地使用，请写信到 song@entropinia.com。
+- **贡献：** 提交 pull request 即表示你同意[贡献者许可协议](CLA.md)，你的贡献可以按 AGPL-3.0 和 mcp-siesta 的商业许可分发。
+- **名称：** 基于本代码的分支和产品请使用自己的名字。
+
+问题和反馈：[issues](https://github.com/realAllenSong/mcp-siesta/issues) 或 song@entropinia.com。

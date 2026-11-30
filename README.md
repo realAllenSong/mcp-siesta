@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="AGPL-3.0 License" /></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-brightgreen" alt="Platform: macOS and Linux" />
   <img src="https://img.shields.io/badge/python-3.9%2B%20stdlib%20only-informational" alt="Python 3.9+, standard library only" />
   <a href="https://github.com/realAllenSong/mcp-siesta/releases/latest"><img src="https://img.shields.io/github/v/release/realAllenSong/mcp-siesta?color=orange" alt="Latest release" /></a>
@@ -353,7 +353,9 @@ every server listed in every session at the cost of a ~1 MB shim, and only the o
 
 **Windows?** Not supported (unix sockets, `fork`, process groups). mcp-ondemand runs on Windows.
 
-**Is it free?** Yes: MIT licensed, no account, nothing to pay.
+**Is it free?** Yes, for individuals and at work: no account, nothing to pay. The code is open source under the
+AGPL-3.0. To build mcp-siesta into a closed-source product or service, ask for a commercial licence
+(song@entropinia.com).
 
 ## Credits
 
@@ -363,5 +365,14 @@ independent implementation; see [NOTICE](NOTICE).
 
 ## License
 
-[MIT](LICENSE). Questions and reports: [issues](https://github.com/realAllenSong/mcp-siesta/issues) or
-song@entropinia.com.
+- **Code:** [GNU Affero General Public License v3.0](LICENSE). Use it, study it, change it and share it freely, at home
+  and at work. If you distribute mcp-siesta or a modified version, or offer it to others as a network service, you
+  must publish your complete source under the AGPL-3.0 as well, keep the copyright and licence notices, and keep the
+  attribution line given in [NOTICE](NOTICE) in your product's documentation or about page (section 7(b)).
+- **Commercial licence:** to build mcp-siesta into a closed-source product or service, or to use it without the
+  AGPL's conditions, write to song@entropinia.com.
+- **Contributions:** by sending a pull request you agree to the [Contributor License Agreement](CLA.md), so your
+  contribution can be distributed under the AGPL-3.0 and under mcp-siesta's commercial licences.
+- **Name:** forks and products built from the code use their own name.
+
+Questions and reports: [issues](https://github.com/realAllenSong/mcp-siesta/issues) or song@entropinia.com.

@@ -5,7 +5,7 @@ class McpSiesta < Formula
   homepage "https://github.com/realAllenSong/mcp-siesta"
   url "https://github.com/realAllenSong/mcp-siesta/archive/refs/tags/v0.1.0.tar.gz"
   sha256 "REPLACE_WITH_SHA256_OF_THE_RELEASE_TARBALL"
-  license "MIT"
+  license "AGPL-3.0-only"
   head "https://github.com/realAllenSong/mcp-siesta.git", branch: "main"
 
   depends_on "python@3.13"
