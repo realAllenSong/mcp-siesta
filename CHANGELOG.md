@@ -3,7 +3,7 @@
 What each mcp-siesta release added, fixed and measured. The same notes are on each
 [GitHub release](https://github.com/realAllenSong/mcp-siesta/releases).
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-11-29)
 
 First public release, grown out of the `mcp-lazy` skill in the author's Rosetta toolkit.
 
