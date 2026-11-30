@@ -1,27 +1,27 @@
 # mcp-siesta launch plan
 
-Prepared 2026-11-29 while the repository is private. Nothing below has been posted, submitted or published. Each
-step is the maintainer's decision. (This file can stay in the public repo or be deleted before going public.)
+Prepared 2026-11-29. Public since 2026-11-29 (v0.1.0 released, CI green, Homebrew tap live). Nothing in sections 2-3
+has been posted or submitted yet; each is the maintainer's decision. (This file can stay in the public repo or be deleted before going public.)
 
 ## 0. Go / no-go
 
-- [ ] Read README.md and README.zh.md on GitHub (the hero GIF, the headline numbers, the FAQ).
-- [ ] Read the v0.1.0 release draft (Releases → Drafts).
+- [x] Read README.md and README.zh.md on GitHub (the hero GIF, the headline numbers, the FAQ).
+- [x] Read the v0.1.0 release draft (Releases → Drafts).
 - [x] Licence: AGPL-3.0 + CLA + commercial option (decided 2026-11-29, like ThunderTalk).
-- [ ] Make public: `gh repo edit realAllenSong/mcp-siesta --visibility public --accept-visibility-change-consequences`
+- [x] Make public: `gh repo edit realAllenSong/mcp-siesta --visibility public --accept-visibility-change-consequences`
 
 ## 1. Right after going public
 
-- [ ] CI: `gh workflow enable ci -R realAllenSong/mcp-siesta`, then `gh workflow run ci -R realAllenSong/mcp-siesta`
+- [x] CI: `gh workflow enable ci -R realAllenSong/mcp-siesta`, then `gh workflow run ci -R realAllenSong/mcp-siesta`
       and confirm all three jobs (Ubuntu 3.9, Ubuntu 3.13, macOS 3.13) pass. Public repos run Actions for free.
-- [ ] Tag and publish: `git tag v0.1.0 && git push origin v0.1.0`, set the date in CHANGELOG.md, then
+- [x] Tag and publish: `git tag v0.1.0 && git push origin v0.1.0`, set the date in CHANGELOG.md, then
       `gh release edit v0.1.0 --draft=false --tag v0.1.0`.
-- [ ] Homebrew: `curl -sL https://github.com/realAllenSong/mcp-siesta/archive/refs/tags/v0.1.0.tar.gz | shasum -a 256`,
+- [x] Homebrew: `curl -sL https://github.com/realAllenSong/mcp-siesta/archive/refs/tags/v0.1.0.tar.gz | shasum -a 256`,
       put it in `packaging/homebrew/mcp-siesta.rb`, copy that file to `Formula/mcp-siesta.rb` in
       `realAllenSong/homebrew-tap`, add a line to the tap README, push. Then in a clean shell:
       `brew install realallensong/tap/mcp-siesta && brew test realallensong/tap/mcp-siesta`.
 - [ ] Settings → General → Social preview: upload `docs/assets/social-preview.png` (1280×640, rendered from `promo/social-preview.html`; `gh` cannot set it).
-- [ ] Discussions on (`gh repo edit --enable-discussions`), a short welcome post.
+- [x] Discussions on (`gh repo edit --enable-discussions`). [ ] A short welcome post.
 - [ ] Seed issues from real gaps (labels `help wanted` / `good first issue`): Windows support; per-server memory
       limits; importing servers that come from Claude Code plugins.
 - [ ] Baseline: stars, views, clones (`gh api repos/realAllenSong/mcp-siesta/traffic/views`), date it.
