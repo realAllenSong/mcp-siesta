@@ -1,6 +1,7 @@
-# vhs promo/demo.tape   (writes docs/assets/demo.gif, the README's hero; brew install vhs)
+# vhs promo/demo.tape   (writes promo/out/terminal-demo.gif, a recording of the real commands; brew install vhs)
+# The README hero is promo/hero/hero.html, rendered by promo/hero/render.mjs.
 # Everything runs in a throwaway HOME (promo/demo-setup.sh) with stand-in servers that weigh what real ones do.
-Output docs/assets/demo.gif
+Output promo/out/terminal-demo.gif
 Set FontSize 15
 Set Width 1100
 Set Height 600

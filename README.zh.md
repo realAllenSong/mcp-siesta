@@ -25,8 +25,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" width="900" alt="6 个 agent 会话直接启动 18 个 MCP 服务器进程，占 1.95 GB；mcp-siesta import --all 之后，同样 6 个会话只用两个共享服务器，总共 266 MB；mcp-siesta restore 把配置放回原样" />
-  <br/><sub>用 <a href="promo/demo.tape">vhs</a> 在一次性的临时 HOME 里录制。命令和输出都是真实的；三个服务器是替身（<code>evals/fake_server.py</code>），大小和真实的 drawio、memory、browser 服务器一致。图中内存是常驻内存（RSS）。</sub>
+  <img src="docs/assets/demo.gif" width="900" alt="8 个 agent 会话（Claude Code、Codex、Cursor、Gemini CLI、Pi）各自启动 8 个 MCP 服务器：64 个进程，6.0 GB。用 mcp-siesta 后，这些副本合并成每个服务器一份、共享、休眠中的副本，挂在一个守护进程后面：空闲时 86 MB。一个会话调用工具时，drawio 只启动一次，所有会话共用。" />
+  <br/><sub>实测结果的动画说明（<a href="evals/">evals/</a>：8 个会话 × 8 个按真实大小模拟的服务器，M3 Max，握手后空闲）。源文件：<a href="promo/hero/hero.html">promo/hero/hero.html</a>。真实命令的终端录屏：<code>vhs promo/demo.tape</code>。</sub>
 </p>
 
 ---
@@ -147,7 +147,8 @@ uv tool install git+https://github.com/realAllenSong/mcp-siesta
 pipx install git+https://github.com/realAllenSong/mcp-siesta
 ```
 
-需要 Python 3.9 或更新版本，只用标准库；支持 macOS 和 Linux。
+需要 Python 3.9 或更新版本，只用标准库；支持 macOS 和 Linux。已在 macOS（M3 Max）和 Linux（Debian、GCC 14、Python 3.12、arm64）上测试：
+两边全部测试和 5 项稳定性检查都通过。
 
 ## 使用
 

@@ -27,7 +27,7 @@
 
 static char home[1024], sock_path[1100], launcher[1100], cwd[4096];
 static const char *server;
-static char why_failed[160];  // the last reason open_session failed, for the error message
+static char why_failed[200];  // the last reason open_session failed, for the error message
 
 typedef struct { char *p; size_t len, cap; } buf_t;
 
@@ -341,7 +341,9 @@ static int connect_sock(void) {
   struct sockaddr_un a;
   memset(&a, 0, sizeof a);
   a.sun_family = AF_UNIX;
-  strncpy(a.sun_path, sock_path, sizeof a.sun_path - 1);
+  size_t n = strlen(sock_path);  // set_sock_path() keeps it under 100 bytes; never copy a longer one
+  if (n >= sizeof a.sun_path) { close(fd); return -1; }
+  memcpy(a.sun_path, sock_path, n + 1);
   if (connect(fd, (struct sockaddr *)&a, sizeof a) < 0) {
     close(fd);
     return -1;
@@ -387,7 +389,7 @@ static int open_session(int resume) {
   int n = snprintf(tail, sizeof tail, "\",\"ppid\":%d,\"resume\":%s}\n", (int)getppid(), resume ? "true" : "false");
   buf_add(&h, tail, (size_t)n);
   int fd = -1, spawned = 0;
-  snprintf(why_failed, sizeof why_failed, "no daemon answered on %s within 15 s", sock_path);
+  snprintf(why_failed, sizeof why_failed, "no daemon answered on %.100s within 15 s", sock_path);
   for (int i = 0; i < 150; i++) {  // up to 15 s
     fd = connect_sock();
     if (fd >= 0) {

@@ -25,8 +25,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" width="900" alt="Six agent sessions start 18 MCP server processes using 1.95 GB; after mcp-siesta import --all the same six sessions use two shared servers and 266 MB in all, and mcp-siesta restore puts the configs back" />
-  <br/><sub>Recorded with <a href="promo/demo.tape">vhs</a> in a throwaway HOME. The commands and their output are real; the three servers are stand-ins (<code>evals/fake_server.py</code>) sized like real drawio, memory and browser servers. Memory here is resident size (RSS).</sub>
+  <img src="docs/assets/demo.gif" width="900" alt="Eight agent sessions (Claude Code, Codex, Cursor, Gemini CLI, Pi) each start their own eight MCP servers: 64 processes, 6.0 GB. With mcp-siesta the copies collapse into one shared, sleeping copy of each server behind one daemon: 86 MB idle. A tool call from one session wakes drawio once, for every session." />
+  <br/><sub>An animated explainer of the measured result (<a href="evals/">evals/</a>: 8 sessions × 8 servers sized like real ones, M3 Max, idle after the handshake). Source: <a href="promo/hero/hero.html">promo/hero/hero.html</a>. A terminal recording of the real commands: <code>vhs promo/demo.tape</code>.</sub>
 </p>
 
 ---
@@ -156,7 +156,8 @@ uv tool install git+https://github.com/realAllenSong/mcp-siesta
 pipx install git+https://github.com/realAllenSong/mcp-siesta
 ```
 
-Python 3.9 or newer, standard library only; macOS or Linux.
+Python 3.9 or newer, standard library only; macOS or Linux. Tested on macOS (M3 Max) and on Linux (Debian, GCC 14,
+Python 3.12, arm64): all tests and the 5 stability checks pass on both.
 
 ## Use
 

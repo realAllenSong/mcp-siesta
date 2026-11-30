@@ -28,7 +28,9 @@ First public release, grown out of the `mcp-lazy` skill in the author's Rosetta 
   connections back in 0.97 s and nothing lost; closing a session keeps shared servers and stops its own copies.
 - **In daily use** on the author's Mac: 83 session connections to 12 servers, 7.7 GB if each started its own copy,
   0.10 GB behind mcp-siesta (`evals/real_usage.py`).
-- Linux support (`/proc`), and a socket fallback for long home paths.
+- Linux support (`/proc`), and a socket fallback for long home paths. Tested on Debian (GCC 14, Python 3.12, arm64):
+  39 tests and 5/5 stability checks pass; the shim builds warning-free under GCC's `-Werror` (socket path copied
+  with an explicit length check).
 - `clients`, `add`, `snippet`, `set`, `refresh`, `channels` and `migrate-mcp-lazy` commands; plainer `status`.
 - The shim waits for answers still due when its input ends (`printf ... | mcp-siesta-shim NAME` works), never
   re-sends a tool call after a partial write, and matches answers to ids by value.
