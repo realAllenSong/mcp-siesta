@@ -1,17 +1,15 @@
-# Homebrew formula for the realallensong/tap tap (copy to Formula/mcp-siesta.rb in realAllenSong/homebrew-tap).
-# At release: set url to the tag's tarball and sha256 to `shasum -a 256` of it (see packaging/homebrew/README.md).
 class McpSiesta < Formula
   desc "One shared, sleeping copy of each local MCP server for every agent session"
   homepage "https://github.com/realAllenSong/mcp-siesta"
   url "https://github.com/realAllenSong/mcp-siesta/archive/refs/tags/v0.1.0.tar.gz"
-  sha256 "REPLACE_WITH_SHA256_OF_THE_RELEASE_TARBALL"
+  sha256 "b3c3f0ae9c66136df0920c647043257c564da451780e2f0111aa76f269b154e8"
   license "AGPL-3.0-only"
   head "https://github.com/realAllenSong/mcp-siesta.git", branch: "main"
 
   depends_on "python@3.13"
 
   def python3
-    Formula["python@3.13"].opt_bin/"python3.13"
+    formula_opt_bin("python@3.13")/"python3.13"
   end
 
   def install

@@ -10,7 +10,7 @@ git -C "$repo" archive --format=tar.gz --prefix=mcp-siesta-0.1.0/ -o "$work/mcp-
 sha=$(shasum -a 256 "$work/mcp-siesta-0.1.0.tar.gz" | cut -d' ' -f1)
 brew tap-new --no-git "$tap" >/dev/null
 dir="$(brew --repository)/Library/Taps/mcpsiesta-local/homebrew-test/Formula"
-sed -e "s|^  url .*|  url \"file://$work/mcp-siesta-0.1.0.tar.gz\"|" -e "s|REPLACE_WITH_SHA256_OF_THE_RELEASE_TARBALL|$sha|" \
+sed -e "s|^  url .*|  url \"file://$work/mcp-siesta-0.1.0.tar.gz\"|" -e "s|^  sha256 .*|  sha256 \"$sha\"|" \
   "$repo/packaging/homebrew/mcp-siesta.rb" > "$dir/mcp-siesta.rb"
 HOMEBREW_NO_AUTO_UPDATE=1 brew install --build-from-source "$tap/mcp-siesta"
 HOMEBREW_NO_AUTO_UPDATE=1 brew test "$tap/mcp-siesta"
