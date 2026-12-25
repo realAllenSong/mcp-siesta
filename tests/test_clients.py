@@ -204,6 +204,18 @@ def test_dry_run_changes_nothing(env):
     assert not os.path.exists(os.path.join(env.rt, "servers.json"))
 
 
+@pytest.mark.parametrize("cmd", ["install", "import", "restore", "stop", "restart", "refresh", "migrate-mcp-lazy"])
+def test_help_or_a_mistyped_option_never_runs_the_command(env, cmd):
+    path, _ = write_fixture(env, "claude-code")
+    env.cli("import", "--all")
+    before = open(path).read()
+    for flag in ("--help", "-h"):
+        assert "mcp-siesta restore" in env.cli(cmd, flag).stdout
+    r = env.cli(cmd, "--dryrun", check=False)
+    assert r.returncode and "nothing was changed" in r.stderr
+    assert open(path).read() == before
+
+
 def test_one_server_shared_across_clients(env):
     """The same server in Claude Code and Codex becomes one daemon entry: one copy serves both."""
     p1, b1 = write_fixture(env, "claude-desktop")

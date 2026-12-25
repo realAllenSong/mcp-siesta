@@ -625,6 +625,12 @@ def undo_channels(state) -> None:
 
 # ---------------------------------------------------------------- main
 
+OPTIONS = {"install": (), "clients": ("--json",), "import": ("--client", "--per-session", "--all", "--dry-run"),
+           "restore": ("--client", "--all", "--force"), "add": ("--idle", "--cwd", "--per-session"), "snippet": ("--client",),
+           "set": (), "status": ("--json",), "refresh": (), "stop": (), "restart": (),
+           "channels": ("--project",), "migrate-mcp-lazy": ("--dry-run",)}
+
+
 def main() -> None:
     cmd, rest = (sys.argv[1] if len(sys.argv) > 1 else "help"), sys.argv[2:]
     if cmd == "daemon":
@@ -632,6 +638,14 @@ def main() -> None:
     table = {"install": cmd_install, "clients": cmd_clients, "import": cmd_import, "restore": cmd_restore,
              "add": cmd_add, "snippet": cmd_snippet, "set": cmd_set, "status": cmd_status, "stop": cmd_stop,
              "channels": cmd_channels, "migrate-mcp-lazy": cmd_migrate_mcp_lazy}
+    if cmd in OPTIONS:  # before anything runs: `restore --help` must show help, not restore every client
+        given = rest[:rest.index("--")] if "--" in rest else rest
+        if "--help" in given or "-h" in given:
+            print(__doc__.strip() + f"\n\n{HOMEPAGE}")
+            return
+        unknown = [a for a in given if a.startswith("-") and a not in OPTIONS[cmd]]
+        if unknown:
+            sys.exit(f"{NAME} {cmd}: unknown option {unknown[0]}; nothing was changed. See `{NAME} --help`.")
     if cmd in table:
         return table[cmd](rest)
     if cmd == "refresh":

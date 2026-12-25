@@ -3,6 +3,12 @@
 What each mcp-siesta release added, fixed and measured. The same notes are on each
 [GitHub release](https://github.com/realAllenSong/mcp-siesta/releases).
 
+## 0.1.1 (2026-12-25)
+
+- **Help never runs a command.** `mcp-siesta <command> --help` (or `-h`) prints the help. Before, `restore --help`
+  restored every client and `restart --help` restarted the daemon.
+- **A mistyped option stops the command** with an error, and nothing is changed.
+
 ## 0.1.0 (2026-11-29)
 
 First public release, grown out of the `mcp-lazy` skill in the author's Rosetta toolkit.
