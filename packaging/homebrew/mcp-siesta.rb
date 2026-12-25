@@ -1,8 +1,8 @@
 class McpSiesta < Formula
   desc "One shared, sleeping copy of each local MCP server for every agent session"
   homepage "https://github.com/realAllenSong/mcp-siesta"
-  url "https://github.com/realAllenSong/mcp-siesta/archive/refs/tags/v0.1.0.tar.gz"
-  sha256 "b3c3f0ae9c66136df0920c647043257c564da451780e2f0111aa76f269b154e8"
+  url "https://github.com/realAllenSong/mcp-siesta/archive/refs/tags/v0.1.1.tar.gz"
+  sha256 "f5cb36a2cf91c7f00cef388f8ba0e427c926a0fe74f688bd097ce6e67ff516ba"
   license "AGPL-3.0-only"
   head "https://github.com/realAllenSong/mcp-siesta.git", branch: "main"
 

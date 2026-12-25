@@ -1,7 +1,7 @@
 # Homebrew
 
 `mcp-siesta.rb` is the formula published as `Formula/mcp-siesta.rb` in
-[realAllenSong/homebrew-tap](https://github.com/realAllenSong/homebrew-tap) (v0.1.0 since 2026-11-29).
+[realAllenSong/homebrew-tap](https://github.com/realAllenSong/homebrew-tap) (v0.1.1 since 2026-12-25).
 
 Release steps (maintainer):
 
